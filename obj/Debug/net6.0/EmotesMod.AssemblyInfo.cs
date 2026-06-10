@@ -14,7 +14,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyDescriptionAttribute("Mod generated using Reactor Template")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0-dev+5e5e152643b955b51f28575c37a37654d17f7da9")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0-dev+b0272c8b71a1847464b2e46f0b7a9063af19f292")]
 [assembly: System.Reflection.AssemblyProductAttribute("EmotesMod")]
 [assembly: System.Reflection.AssemblyTitleAttribute("EmotesMod")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]
