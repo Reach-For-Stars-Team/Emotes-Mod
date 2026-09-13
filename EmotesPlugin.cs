@@ -24,7 +24,6 @@ public partial class EmotesPlugin : BasePlugin
         ClassInjector.RegisterTypeInIl2Cpp<Emote>();
         ClassInjector.RegisterTypeInIl2Cpp<EmoteWheel>();
         ClassInjector.RegisterTypeInIl2Cpp<EmoteWheelItem>();
-        ClassInjector.RegisterTypeInIl2Cpp<PointerFollowerBehaviour>();
         ClassInjector.RegisterTypeInIl2Cpp<EmoteBehaviour>();
         ClassInjector.RegisterTypeInIl2Cpp<EmoteWheel>();
         Assets.Initialize();
