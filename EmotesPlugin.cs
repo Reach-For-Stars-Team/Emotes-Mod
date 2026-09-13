@@ -13,7 +13,7 @@ using UnityEngine;
 
 namespace EmotesMod;
 
-[BepInAutoPlugin("EmotesMod", "Emotes Mod", "1.4.0")]
+[BepInAutoPlugin("EmotesMod", "Emotes Mod", "1.4.1")]
 [BepInProcess("Among Us.exe")]
 [BepInDependency(ReactorPlugin.Id)]
 public partial class EmotesPlugin : BasePlugin

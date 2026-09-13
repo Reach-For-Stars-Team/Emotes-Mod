@@ -1,7 +1,9 @@
 using System;
+using BepInEx.Unity.IL2CPP;
 using EmotesMod.Modules.Components;
 using EmotesMod.Networking;
 using HarmonyLib;
+using Reactor.Utilities.Extensions;
 using UnityEngine;
 using UnityEngine.UI;
 using Object = UnityEngine.Object;
@@ -48,8 +50,8 @@ public class HudManagerPatches
     [HarmonyPostfix]
     public static void HudManager_Start_Postfix(HudManager __instance)
     {
-        if (OperatingSystem.IsAndroid())
-            CreateButtonAndroid();
+        if (true)
+            __instance.StartCoroutine(Effects.ActionAfterDelay(0.1f, new Action(CreateButtonAndroid)));
         else
             __instance.Chat.AddChatWarning(
                 "<size=130%>Thanks for downloading Emotes Mod!</size>\nTo open the emote wheel, press Control + E!");
@@ -74,6 +76,10 @@ public class HudManagerPatches
         var button = Object
             .Instantiate(HudManager.Instance.SettingsButton, HudManager.Instance.SettingsButton.transform.parent)
             .GetComponent<PassiveButton>();
+        if (IL2CPPChainloader.Instance.Plugins.ContainsKey("auavengers.tou.mira"))
+        {
+            button.transform.SetParent(GameObject.Find("ExtraUiTopRight").transform);
+        }
         button.gameObject.name = "EmoteButton";
         button.OnClick = new Button.ButtonClickedEvent();
         button.OnClick.AddListener(new Action(() =>
@@ -83,6 +89,11 @@ public class HudManagerPatches
         }));
         button.activeSprites.GetComponent<SpriteRenderer>().sprite = Assets.EmoteButtonHover;
         button.inactiveSprites.GetComponent<SpriteRenderer>().sprite = Assets.EmoteButton;
-        button.GetComponent<AspectPosition>().DistanceFromEdge = new Vector3(4.75f, 0.505f, -400f);
+        var aspectPosition = button.GetComponent<AspectPosition>();
+        aspectPosition.DistanceFromEdge = new Vector3(0.45f, 1.35f, -400f);
+        if (IL2CPPChainloader.Instance.Plugins.ContainsKey("mira.api"))
+        {
+            aspectPosition.gameObject.Destroy();
+        }
     }
 }
