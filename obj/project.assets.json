@@ -2,7 +2,7 @@
   "version": 3,
   "targets": {
     "net6.0": {
-      "AmongUs.GameLibs.Steam/2025.10.14": {
+      "AmongUs.GameLibs.Steam/2026.9.29": {
         "type": "package",
         "build": {
           "build/AmongUs.GameLibs.Steam.props": {}
@@ -390,22 +390,6 @@
         },
         "runtime": {
           "lib/net5.0/_._": {
-            "related": ".xml"
-          }
-        }
-      },
-      "Reactor/2.3.1": {
-        "type": "package",
-        "dependencies": {
-          "BepInEx.Unity.IL2CPP": "6.0.0-be.679"
-        },
-        "compile": {
-          "lib/net6.0/Reactor.dll": {
-            "related": ".xml"
-          }
-        },
-        "runtime": {
-          "lib/net6.0/Reactor.dll": {
             "related": ".xml"
           }
         }
@@ -1376,13 +1360,13 @@
     }
   },
   "libraries": {
-    "AmongUs.GameLibs.Steam/2025.10.14": {
-      "sha512": "QeeXYh9wDDFv5ZTKRBxLPdjiaRYpU0/L5iew9pRVv1AKWqxCGzSvyHpAKpDZhpJqEWcG7p18W2WLLYhRlgfdOg==",
+    "AmongUs.GameLibs.Steam/2026.9.29": {
+      "sha512": "LhZAevu5OV03KpFLjqXRb9RP2rrWbm8xemdIyNFQVPOVwV0etInH2BZFpDBBIrSnqGzCWa7qOHBhIaVDIfk/jA==",
       "type": "package",
-      "path": "amongus.gamelibs.steam/2025.10.14",
+      "path": "amongus.gamelibs.steam/2026.9.29",
       "files": [
         ".nupkg.metadata",
-        "amongus.gamelibs.steam.2025.10.14.nupkg.sha512",
+        "amongus.gamelibs.steam.2026.9.29.nupkg.sha512",
         "amongus.gamelibs.steam.nuspec",
         "build/AddressablesPlayAssetDelivery.dll",
         "build/AmongUs.GameLibs.Steam.props",
@@ -1407,6 +1391,7 @@
         "build/Sentry.System.Text.Encodings.Web.dll",
         "build/Sentry.System.Text.Json.dll",
         "build/Sentry.System.Threading.Tasks.Extensions.dll",
+        "build/Sentry.Unity.Native.dll",
         "build/Sentry.Unity.dll",
         "build/Sentry.dll",
         "build/System.Configuration.dll",
@@ -1420,10 +1405,9 @@
         "build/System.Xml.dll",
         "build/System.dll",
         "build/Unity.Addressables.dll",
-        "build/Unity.Analytics.DataPrivacy.dll",
+        "build/Unity.LevelPlay.dll",
         "build/Unity.ProBuilder.dll",
         "build/Unity.ResourceManager.dll",
-        "build/Unity.Services.Analytics.dll",
         "build/Unity.Services.Core.Configuration.dll",
         "build/Unity.Services.Core.Device.dll",
         "build/Unity.Services.Core.Environments.Internal.dll",
@@ -1466,7 +1450,6 @@
         "build/UnityEngine.UI.dll",
         "build/UnityEngine.UIElementsModule.dll",
         "build/UnityEngine.UIModule.dll",
-        "build/UnityEngine.UnityAnalyticsCommonModule.dll",
         "build/UnityEngine.UnityAnalyticsModule.dll",
         "build/UnityEngine.UnityWebRequestAssetBundleModule.dll",
         "build/UnityEngine.UnityWebRequestModule.dll",
@@ -1976,20 +1959,6 @@
         "lib/netstandard2.0/MonoMod.Utils.xml",
         "monomod.utils.22.7.31.1.nupkg.sha512",
         "monomod.utils.nuspec"
-      ]
-    },
-    "Reactor/2.3.1": {
-      "sha512": "CsFs84aM3PA6+74TzHEAUayXOosYBJEJKf1Ebs3CpL10RMLrj+WRAWrpgFoNd9qS+pIzQflW76Q5Pgg/aOQ40w==",
-      "type": "package",
-      "path": "reactor/2.3.1",
-      "files": [
-        ".nupkg.metadata",
-        ".signature.p7s",
-        "icon.png",
-        "lib/net6.0/Reactor.dll",
-        "lib/net6.0/Reactor.xml",
-        "reactor.2.3.1.nupkg.sha512",
-        "reactor.nuspec"
       ]
     },
     "runtime.debian.8-x64.runtime.native.System.Security.Cryptography.OpenSsl/4.3.2": {
@@ -4628,11 +4597,10 @@
   },
   "projectFileDependencyGroups": {
     "net6.0": [
-      "AmongUs.GameLibs.Steam >= 2025.10.14",
+      "AmongUs.GameLibs.Steam >= 2026.9.29",
       "BepInEx.AutoPlugin >= 1.1.0",
       "BepInEx.IL2CPP.MSBuild >= 2.1.0-rc.1",
-      "BepInEx.Unity.IL2CPP >= 6.0.0-be.735",
-      "Reactor >= 2.3.1"
+      "BepInEx.Unity.IL2CPP >= 6.0.0-be.735"
     ]
   },
   "packageFolders": {
@@ -4684,7 +4652,7 @@
           "AmongUs.GameLibs.Steam": {
             "suppressParent": "All",
             "target": "Package",
-            "version": "[2025.10.14, )"
+            "version": "[2026.9.29, )"
           },
           "BepInEx.AutoPlugin": {
             "suppressParent": "All",
@@ -4701,10 +4669,6 @@
             "include": "Compile, Build, ContentFiles, Analyzers, BuildTransitive",
             "target": "Package",
             "version": "[6.0.0-be.735, )"
-          },
-          "Reactor": {
-            "target": "Package",
-            "version": "[2.3.1, )"
           }
         },
         "imports": [
@@ -4733,7 +4697,7 @@
             "privateAssets": "all"
           }
         },
-        "runtimeIdentifierGraphPath": "/usr/lib64/dotnet/sdk/10.0.109/RuntimeIdentifierGraph.json"
+        "runtimeIdentifierGraphPath": "/usr/lib64/dotnet/sdk/10.0.113/RuntimeIdentifierGraph.json"
       }
     }
   }

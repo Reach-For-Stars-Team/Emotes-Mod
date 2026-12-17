@@ -1,4 +1,3 @@
-using AmongUs.Data;
 using EmotesMod.Modules.Components;
 using HarmonyLib;
 using Hazel;
@@ -24,7 +23,7 @@ public class PlayerControlPatches
         var rendObject = new GameObject("Renderer");
         rendObject.transform.SetParent(pointerFollower.transform);
         rendObject.transform.localPosition = new (1, 0, 0);
-
+        
         var pointerFollowerBehaviour = pointerFollower.AddComponent<PointerFollowerBehaviour>();
         pointerFollowerBehaviour.pc = __instance;
         pointerFollowerBehaviour.spriteRenderer = rendObject.AddComponent<SpriteRenderer>();
@@ -47,34 +46,23 @@ public class PlayerControlPatches
         return true;
     }
     
-    //Legacy networking code
-    /*
-    [HarmonyPatch(typeof(NetworkedPlayerInfo), nameof(NetworkedPlayerInfo.UpdateLevel))]
-    [HarmonyPrefix]
-    public static bool NetworkedPlayerInfo_UpdateSkin_Prefix(NetworkedPlayerInfo __instance, ref uint level)
+    [HarmonyPatch(typeof(PlayerControl), nameof(PlayerControl.HandleRpc))]
+    [HarmonyPostfix]
+    public static void PlayerControl_HandleRPC(NetworkedPlayerInfo __instance, byte callId, MessageReader reader)
     {
-        var emoteBehaviour = __instance.Object.GetComponent<EmoteBehaviour>();
-        if (emoteBehaviour.pointerFollowerBehaviour.actualLevel == 999) emoteBehaviour.pointerFollowerBehaviour.actualLevel = AmongUs.Data.DataManager.Player.Stats.Level;
-        if (level == 0)
+        switch (callId)
         {
-            __instance.Object.HandleStopEmote();
-            return false;
+            case Networking.PlayEmoteRpcCall:
+                Networking.HandlePlayEmote(reader);
+                break;
+            case Networking.StopEmoteRpcCall:
+                Networking.HandleStopEmote(reader);
+                break;
+            case Networking.UpdatePointerRpcCall:
+                Networking.HandleUpdatePointer(reader);
+                break;
         }
-        if (Assets.EmotesNames.TryGetValue(level, out var emoteName))
-        {
-            __instance.Object.HandlePlayEmote(emoteName);
-            return false;
-        }
-
-        if (emoteBehaviour.pointerFollowerBehaviour.active && level != emoteBehaviour.pointerFollowerBehaviour.actualLevel)
-        {
-            //Fallback to handling cursor pos
-            __instance.Object.HandleUpdateCursorRotation(level);
-            return false;
-        }
-
-        return true;
-    }*/
+    }
     
     [HarmonyPatch(typeof(PlayerControl), nameof(PlayerControl.Die))]
     [HarmonyPatch(typeof(PlayerControl), nameof(PlayerControl.OnGameEnd))]

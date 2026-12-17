@@ -1,6 +1,5 @@
 using System;
-using EmotesMod.Networking;
-using Reactor.Utilities;
+using EmotesMod.Modules.ScriptableObjects;
 using UnityEngine;
 
 namespace EmotesMod.Modules.Components;
@@ -14,17 +13,20 @@ public class PointerFollowerBehaviour(IntPtr ptr) : MonoBehaviour(ptr)
     public int networkedThreshold = 10;
     private void FixedUpdate()
     {
-        if (!pc.AmOwner) return;
+        spriteRenderer.flipY = transform.eulerAngles.z is > 90 and < 270;
+        if (!pc.AmOwner)
+        {
+            transform.eulerAngles = new Vector3(0, 0, Mathf.Lerp(transform.eulerAngles.z, lastNetworkedAngle, Time.deltaTime * 2));
+            return;
+        }
         if (!active) return;
         
         transform.LookAt2d(Camera.main.ScreenToWorldPoint(Input.mousePosition));
-        spriteRenderer.flipY = transform.eulerAngles.z > 90 && transform.eulerAngles.z < 270;
         if (Mathf.Abs(Mathf.DeltaAngle(lastNetworkedAngle, transform.eulerAngles.z)) > networkedThreshold && active && !OperatingSystem.IsAndroid())
         {
-            //Network??
             lastNetworkedAngle = (int) transform.eulerAngles.z;
             pc.RpcUpdatePointer(lastNetworkedAngle);
-            PluginSingleton<EmotesPlugin>.Instance.Log.LogInfo("Difference between last networked val and actual val exceeded, resending value...");
+            EmotesPlugin.Instance.Log.LogInfo("Difference between last networked val and actual val exceeded, resending value...");
         }
     }
 

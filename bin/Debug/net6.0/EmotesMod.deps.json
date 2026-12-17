@@ -8,17 +8,17 @@
     ".NETCoreApp,Version=v6.0": {
       "EmotesMod/1.0.0-dev": {
         "dependencies": {
-          "Reactor": "2.3.1"
+          "AchievementsAPI": "2.0.2.0"
         },
         "runtime": {
           "EmotesMod.dll": {}
         }
       },
-      "Reactor/2.3.1": {
+      "AchievementsAPI/2.0.2.0": {
         "runtime": {
-          "lib/net6.0/Reactor.dll": {
-            "assemblyVersion": "2.3.1.0",
-            "fileVersion": "2.3.1.0"
+          "AchievementsAPI.dll": {
+            "assemblyVersion": "2.0.2.0",
+            "fileVersion": "2.0.2.0"
           }
         }
       }
@@ -30,12 +30,10 @@
       "serviceable": false,
       "sha512": ""
     },
-    "Reactor/2.3.1": {
-      "type": "package",
-      "serviceable": true,
-      "sha512": "sha512-CsFs84aM3PA6+74TzHEAUayXOosYBJEJKf1Ebs3CpL10RMLrj+WRAWrpgFoNd9qS+pIzQflW76Q5Pgg/aOQ40w==",
-      "path": "reactor/2.3.1",
-      "hashPath": "reactor.2.3.1.nupkg.sha512"
+    "AchievementsAPI/2.0.2.0": {
+      "type": "reference",
+      "serviceable": false,
+      "sha512": ""
     }
   }
 }

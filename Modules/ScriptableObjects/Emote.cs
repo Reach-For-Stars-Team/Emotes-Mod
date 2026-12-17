@@ -1,12 +1,8 @@
 using System;
-using System.Runtime.InteropServices;
-using Il2CppInterop.Runtime;
 using Il2CppInterop.Runtime.InteropTypes.Fields;
-using JetBrains.Annotations;
-using Reactor.Utilities.Attributes;
 using UnityEngine;
 
-namespace EmotesMod.Modules.Components
+namespace EmotesMod.Modules.ScriptableObjects
 {
     public class Emote(IntPtr ptr) : ScriptableObject(ptr)
     {
