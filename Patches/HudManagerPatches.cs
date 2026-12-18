@@ -55,7 +55,7 @@ public class HudManagerPatches
             }
     }
 
-    private static void ToggleWheel()
+    public static void ToggleWheel()
     {
         var firstTime = _emoteCanvas.IsDestroyedOrNull();
         var wheel = EmoteCanvas.transform.GetChild(0).gameObject;

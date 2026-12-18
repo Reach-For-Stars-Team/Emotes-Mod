@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using BepInEx.Unity.IL2CPP.Utils.Collections;
+using EmotesMod.Patches;
 using EmotesMod.Utilities;
 using Il2CppInterop.Runtime.InteropTypes.Fields;
 using UnityEngine;
@@ -38,6 +39,7 @@ public class EmoteWheel : MonoBehaviour
     private void Start()
     {
         gameObject.FixTextFont();
+        transform.FindChild("CloseButton").SetAsLastSibling();
     }
 
     private void Update()
@@ -78,11 +80,6 @@ public class EmoteWheel : MonoBehaviour
         if (!_restCaptured) return;
         populator.Value.transform.localPosition = _restPos;
         populator.Value.transform.localScale = Vector3.one;
-    }
-
-    public void Close()
-    {
-        gameObject.SetActive(false);
     }
 
     private IEnumerator ScaleIn(float duration)
@@ -239,5 +236,10 @@ public class EmoteWheel : MonoBehaviour
         if (_restCaptured) return;
         _restPos = populator.Value.transform.localPosition;
         _restCaptured = true;
+    }
+    
+    public void Close()
+    {
+        HudManagerPatches.ToggleWheel();
     }
 }
