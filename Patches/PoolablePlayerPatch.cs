@@ -16,6 +16,7 @@ public class PoolablePlayerPatch
             players = new List<PoolablePlayer>();
             colorToPlayerMap.TryAdd(__instance.cosmetics.ColorId, players);
         }
+
         players.Add(__instance);
     }
 
@@ -24,10 +25,7 @@ public class PoolablePlayerPatch
     [HarmonyPrefix]
     public static void SetBodyColorPrefix(PoolablePlayer __instance)
     {
-        if (colorToPlayerMap.TryGetValue(__instance.cosmetics.ColorId, out var players))
-        {
-            players.Remove(__instance);
-        }
+        if (colorToPlayerMap.TryGetValue(__instance.cosmetics.ColorId, out var players)) players.Remove(__instance);
     }
 
 
@@ -37,8 +35,8 @@ public class PoolablePlayerPatch
     {
         SetBodyColor(__instance.Player);
     }
-    
-    
+
+
     [HarmonyPatch(typeof(PlayerVoteArea), nameof(PlayerVoteArea.Start))]
     [HarmonyPostfix]
     public static void VoteAreaPrefix(PlayerVoteArea __instance)

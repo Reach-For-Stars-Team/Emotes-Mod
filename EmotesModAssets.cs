@@ -31,7 +31,7 @@ public static class EmotesModAssets
         foreach (var pageLine in pages)
         {
             var names = pageLine.Split(';').ToList();
-            
+
             if (names.Count > 0 && names[^1] == "")
                 names.RemoveAt(names.Count - 1);
 
@@ -44,6 +44,7 @@ public static class EmotesModAssets
                     ? null
                     : emote);
             }
+
             emoteGroups.Add(group);
         }
 
@@ -52,10 +53,11 @@ public static class EmotesModAssets
 
     public static void Initialize()
     {
-        string plat = "win";
+        var plat = "win";
         if (OperatingSystem.IsAndroid()) plat = "android";
         if (OperatingSystem.IsIOS()) plat = "ios";
-        var fs = Assembly.GetAssembly(typeof(EmotesPlugin))?.GetManifestResourceStream($"EmotesMod.Resources.emotes-{plat}.bundle");
+        var fs = Assembly.GetAssembly(typeof(EmotesPlugin))
+            ?.GetManifestResourceStream($"EmotesMod.Resources.emotes-{plat}.bundle");
         Bundle = AssetBundle.LoadFromMemory(fs.ReadBytes());
         EmoteCanvas = Bundle.LoadAsset<GameObject>("EmoteCanvas.prefab")?.DontUnload();
         EmoteCanvasInventory = Bundle.LoadAsset<GameObject>("EmoteCanvas_Inventory.prefab")?.DontUnload();
@@ -63,27 +65,21 @@ public static class EmotesModAssets
         EmoteButton = Bundle.LoadSprite("EmoteButton")?.DontUnload();
         Circle = Bundle.LoadSprite("Circle")?.DontUnload();
         EmoteButtonHover = Bundle.LoadSprite("EmoteButtonHover")?.DontUnload();
-        
+
         foreach (var obj in Bundle.LoadAllAssets(Il2CppType.Of<Emote>()))
         {
             var e = obj.TryCast<Emote>();
-            if (e != null)
-            {
-                AllEmotes.Add(e.DontUnload());
-            }
+            if (e != null) AllEmotes.Add(e.DontUnload());
         }
-        
+
         foreach (var obj in Bundle.LoadAllAssets(Il2CppType.Of<Texture2D>()))
         {
             var tex = obj.TryCast<Texture2D>();
-            if (tex != null)
-            {
-                tex.filterMode = FilterMode.Point;
-            }
+            if (tex != null) tex.filterMode = FilterMode.Point;
         }
-        
-        string defaultConfig = string.Empty;
-        int c = 0;
+
+        var defaultConfig = string.Empty;
+        var c = 0;
         var emotePool = new List<Emote>(AllEmotes);
         if (!EmotesPlugin.Instance.LegacyEmotes.Value) emotePool = emotePool.Where(x => !x.isLegacy).ToList();
         emotePool = emotePool.Where(x => !x.isAchievementLocked).ToList();
@@ -97,15 +93,17 @@ public static class EmotesModAssets
                 c = 0;
             }
         }
-        EmotesPlugin.Instance.EmotesPageConfig = EmotesPlugin.Instance.Config.Bind("Data", "Emote wheel configuration", defaultConfig);
+
+        EmotesPlugin.Instance.EmotesPageConfig =
+            EmotesPlugin.Instance.Config.Bind("Data", "Emote wheel configuration", defaultConfig);
     }
 
     private static T LoadAsset<T>(this AssetBundle assetBundle, string assetName) where T : Object
     {
         return assetBundle.LoadAsset(assetName).TryCast<T>();
     }
-    
-    
+
+
     private static Sprite LoadSprite(this AssetBundle assetBundle, string assetName)
     {
         var tex = assetBundle.LoadAsset<Texture2D>(assetName);

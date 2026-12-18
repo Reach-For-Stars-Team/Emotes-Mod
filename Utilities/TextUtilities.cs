@@ -1,5 +1,3 @@
-using System.Collections.Generic;
-using Rewired;
 using TMPro;
 using UnityEngine;
 

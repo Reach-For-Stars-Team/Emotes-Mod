@@ -21,15 +21,15 @@ public class PlayerControlPatches
         var pointerFollower = new GameObject("PointerFollower");
         pointerFollower.transform.SetParent(__instance.gameObject.transform);
         pointerFollower.transform.localPosition = Vector3.zero;
-        
+
         var rendObject = new GameObject("Renderer");
         rendObject.transform.SetParent(pointerFollower.transform);
-        rendObject.transform.localPosition = new (1, 0, 0);
-        
+        rendObject.transform.localPosition = new Vector3(1, 0, 0);
+
         var pointerFollowerBehaviour = pointerFollower.AddComponent<PointerFollowerBehaviour>();
         pointerFollowerBehaviour.pc = __instance;
         pointerFollowerBehaviour.spriteRenderer = rendObject.AddComponent<SpriteRenderer>();
-        
+
         emoteBehaviour.pointerFollowerBehaviour = pointerFollowerBehaviour;
     }
 
@@ -47,7 +47,7 @@ public class PlayerControlPatches
 
         return true;
     }
-    
+
     [HarmonyPatch(typeof(PlayerControl), nameof(PlayerControl.HandleRpc))]
     [HarmonyPostfix]
     public static void PlayerControl_HandleRPC(NetworkedPlayerInfo __instance, byte callId, MessageReader reader)
@@ -65,19 +65,17 @@ public class PlayerControlPatches
                 break;
         }
     }
-    
+
     [HarmonyPatch(typeof(PlayerControl), nameof(PlayerControl.Die))]
     [HarmonyPostfix]
     public static void PlayerControl_Die_Postfix(PlayerControl __instance)
     {
         var emoteBehaviour = __instance.gameObject.GetComponent<EmoteBehaviour>();
         if (__instance.AmOwner && emoteBehaviour.IsEmoting)
-        {
             AchievementsCompat.UnlockAchievement(AchievementNames.OneLastDance);
-        }
     }
-    
-    
+
+
     [HarmonyPatch(typeof(PlayerControl), nameof(PlayerControl.OnGameEnd))]
     [HarmonyPatch(typeof(PlayerControl), nameof(PlayerControl.OnGameStart))]
     [HarmonyPatch(typeof(PlayerControl), nameof(PlayerControl.ResetForMeeting))]

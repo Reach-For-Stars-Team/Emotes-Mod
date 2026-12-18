@@ -19,11 +19,8 @@ public class MainMenuManagerPatch
 
     private static IEnumerator OnMainMenuInit(MainMenuManager instance)
     {
-        while (!instance.finishStartup)
-        {
-            yield return null;
-        }
-        
+        while (!instance.finishStartup) yield return null;
+
         var gameObject = new GameObject("Introduction");
         Object.DontDestroyOnLoad(gameObject);
         gameObject.AddComponent<IntroductionScreen>().mainMenu = instance;

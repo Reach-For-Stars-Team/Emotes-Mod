@@ -15,18 +15,25 @@ public class InputPatches
     [HarmonyPrefix]
     public static void OnInit(InputManager_Base __instance)
     {
-        OpenEmoteWheelBind = RegisterModBind(__instance.userData, "OpenEmoteWheel", "Open Emote Wheel", "Emotes Mod", KeyboardKeyCode.E);
-        StopEmotingBind = RegisterModBind(__instance.userData, "CancelEmote", "Stop Emoting", "Emotes Mod", KeyboardKeyCode.X);
-        PlayPrimaryEmote = RegisterModBind(__instance.userData, "PlayPrimaryEmote", "Play Primary Emoting", "Emotes Mod", KeyboardKeyCode.X);
+        OpenEmoteWheelBind = RegisterModBind(__instance.userData, "OpenEmoteWheel", "Open Emote Wheel", "Emotes Mod",
+            KeyboardKeyCode.E);
+        StopEmotingBind = RegisterModBind(__instance.userData, "CancelEmote", "Stop Emoting", "Emotes Mod",
+            KeyboardKeyCode.X);
+        PlayPrimaryEmote = RegisterModBind(__instance.userData, "PlayPrimaryEmote", "Play Primary Emoting",
+            "Emotes Mod", KeyboardKeyCode.X);
     }
 
-    public static InputAction RegisterModBind(UserData userData, string id, string name, string group, KeyboardKeyCode key, int category = 0, int elementIdentifierId = -1, InputActionType type = InputActionType.Button, ModifierKey[] modifiers = null)
+    public static InputAction RegisterModBind(UserData userData, string id, string name, string group,
+        KeyboardKeyCode key, int category = 0, int elementIdentifierId = -1,
+        InputActionType type = InputActionType.Button, ModifierKey[] modifiers = null)
     {
         userData.AddAction(category);
         var action = userData.GetAction(userData.actions.Count - 1)!;
 
         action.name = id;
-        action.descriptiveName = group != null ? $"<b><size=70%>{Palette.CrewmateRoleHeaderDarkBlue.ToTextColor()}{group.ReplaceLineEndings(" ")}</color></size></b>\n{name}" : name;
+        action.descriptiveName = group != null
+            ? $"<b><size=70%>{Palette.CrewmateRoleHeaderDarkBlue.ToTextColor()}{group.ReplaceLineEndings(" ")}</color></size></b>\n{name}"
+            : name;
         action.categoryId = category;
         action.type = type;
         action.userAssignable = true;
@@ -37,7 +44,7 @@ public class InputPatches
             _actionId = action.id,
             _elementType = ControllerElementType.Button,
             _axisContribution = Pole.Positive,
-            _keyboardKeyCode = key,
+            _keyboardKeyCode = key
         };
 
         if (modifiers != null)

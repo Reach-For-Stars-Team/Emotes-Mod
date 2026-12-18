@@ -3,8 +3,8 @@ using System.Collections;
 using BepInEx.Unity.IL2CPP.Utils.Collections;
 using EmotesMod.Utilities;
 using Il2CppInterop.Runtime.Attributes;
+using Il2CppSystem.Collections.Generic;
 using UnityEngine;
-using UnityEngine.Events;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
@@ -13,30 +13,30 @@ namespace EmotesMod.Modules.Components;
 public class DraggableBehaviour(IntPtr ptr) : MonoBehaviour(ptr)
 {
     private CanvasGroup canvasGroup;
-    private Vector3 originalPosition;
     private Vector3 grabOffset;
-    private Transform originalParent;
-    private bool isDragging;
     private bool isAnimating;
+    private bool isDragging;
+    private Transform originalParent;
+    private Vector3 originalPosition;
 
-    void Awake()
+    private void Awake()
     {
         canvasGroup = GetComponent<CanvasGroup>();
         if (!canvasGroup) canvasGroup = gameObject.AddComponent<CanvasGroup>();
-        
+
         var trigger = gameObject.AddComponent<EventTrigger>();
 
-        Action<PointerEventData> handler = OnBeginDrag;
+        var handler = OnBeginDrag;
         var entry = new EventTrigger.Entry { eventID = EventTriggerType.BeginDrag };
         entry.callback.AddListener((Action<BaseEventData>)(e => handler(e.Cast<PointerEventData>())));
         trigger.triggers.Add(entry);
 
-        Action<PointerEventData> handler1 = OnDrag;
+        var handler1 = OnDrag;
         var entry1 = new EventTrigger.Entry { eventID = EventTriggerType.Drag };
         entry1.callback.AddListener((Action<BaseEventData>)(e => handler1(e.Cast<PointerEventData>())));
         trigger.triggers.Add(entry1);
 
-        Action<PointerEventData> handler2 = OnEndDrag;
+        var handler2 = OnEndDrag;
         var entry2 = new EventTrigger.Entry { eventID = EventTriggerType.EndDrag };
         entry2.callback.AddListener((Action<BaseEventData>)(e => handler2(e.Cast<PointerEventData>())));
         trigger.triggers.Add(entry2);
@@ -73,10 +73,10 @@ public class DraggableBehaviour(IntPtr ptr) : MonoBehaviour(ptr)
         canvasGroup.blocksRaycasts = true;
         canvasGroup.alpha = 1f;
 
-        var hits = new Il2CppSystem.Collections.Generic.List<RaycastResult>();
+        var hits = new List<RaycastResult>();
         EventSystem.current.RaycastAll(e, hits);
 
-        for (int i = 0; i < hits.Count; i++)
+        for (var i = 0; i < hits.Count; i++)
         {
             var area = hits[i].gameObject.GetComponentInParent<DraggableReleaseArea>();
             if (!area || area.transform.IsChildOf(transform) || !area.hovered) continue;
@@ -84,9 +84,11 @@ public class DraggableBehaviour(IntPtr ptr) : MonoBehaviour(ptr)
             var target = area.transform;
             transform.SetParent(target, true);
             area.onRelease?.Invoke(gameObject);
-            if (!target.GetComponent<LayoutGroup>()) StartCoroutine(AnimateMove(target.position, target).WrapToIl2Cpp());
+            if (!target.GetComponent<LayoutGroup>())
+                StartCoroutine(AnimateMove(target.position, target).WrapToIl2Cpp());
             return;
         }
+
         ReturnToOrigin();
     }
 
@@ -107,13 +109,14 @@ public class DraggableBehaviour(IntPtr ptr) : MonoBehaviour(ptr)
     private IEnumerator AnimateMove(Vector3 targetPos, Transform newParent)
     {
         isAnimating = true;
-        Vector3 startPos = transform.position;
-        float duration = Vector2.Distance(transform.position, originalPosition) / 500f;
+        var startPos = transform.position;
+        var duration = Vector2.Distance(transform.position, originalPosition) / 500f;
         for (float t = 0; t < duration; t += Time.deltaTime)
         {
             transform.position = Vector3.Lerp(startPos, targetPos, MathUtilities.EaseOutCubic(t / duration));
             yield return null;
         }
+
         transform.SetParent(newParent, true);
         transform.position = targetPos;
         isAnimating = false;

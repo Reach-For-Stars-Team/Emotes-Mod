@@ -20,6 +20,15 @@ public class IntroductionScreen(IntPtr ptr) : MonoBehaviour(ptr)
     public TextMeshPro text;
     public DialogueText dialogue;
 
+    public static AnimationClip WaveClip => EmotesModAssets.AllEmotes.Find(x => x.name == "Wave").animation.Value;
+    public static Emote SpinEmote => EmotesModAssets.AllEmotes.Find(x => x.name == "Spin");
+    public static AnimationClip SpinClip => SpinEmote.animation.Value;
+    public static AnimationClip ThinkClip => EmotesModAssets.AllEmotes.Find(x => x.name == "Think").animation.Value;
+    public static AnimationClip BoingClip => EmotesModAssets.AllEmotes.Find(x => x.name == "Boing").animation.Value;
+
+    public static AnimationClip ThumbsUpClip =>
+        EmotesModAssets.AllEmotes.Find(x => x.name == "Thumbs Up").animation.Value;
+
     public void Start()
     {
         // Bail out before creating anything, so a failed lookup doesn't leave a stray character behind
@@ -32,7 +41,8 @@ public class IntroductionScreen(IntPtr ptr) : MonoBehaviour(ptr)
         charTransform.gameObject.layer = LayerMask.NameToLayer("UI");
         charTransform.parent = transform;
         charTransform.localScale *= .7f;
-        charTransform.gameObject.AddComponent<SpriteRenderer>().material = new Material(HatManager.Instance.PlayerMaterial);
+        charTransform.gameObject.AddComponent<SpriteRenderer>().material =
+            new Material(HatManager.Instance.PlayerMaterial);
         charAnim = charTransform.gameObject.AddComponent<SpriteAnim>();
         charTransform.gameObject.AddComponent<AfterImageSpawner>();
 
@@ -54,7 +64,7 @@ public class IntroductionScreen(IntPtr ptr) : MonoBehaviour(ptr)
         dialogue = text.gameObject.AddComponent<DialogueText>();
         text.gameObject.layer = LayerMask.NameToLayer("UI");
 
-        SetMainMenuPositionFromAspect(Screen.width / (float) Screen.height);
+        SetMainMenuPositionFromAspect(Screen.width / (float)Screen.height);
 
         StartCoroutine(CoAnimate().WrapToIl2Cpp());
     }
@@ -77,21 +87,23 @@ public class IntroductionScreen(IntPtr ptr) : MonoBehaviour(ptr)
         var accountHeader = AccountManager.Instance.accountTab.transform.GetChild(1);
         StartCoroutine(Effects.Slide2DWorld(accountHeader, accountHeader.position,
             accountHeader.position + Vector3.up * 2));
-        Vector3 targetCamSlidePos = new Vector3(rightPanel.transform.position.x, 0, -10);
+        var targetCamSlidePos = new Vector3(rightPanel.transform.position.x, 0, -10);
         yield return StartCoroutine(Effects.Slide2D(Camera.main.transform, Camera.main.transform.position,
             targetCamSlidePos));
-        
+
         yield return WaitForNextStep();
         charAnim.Play(ThinkClip);
         yield return WaitForNextStep();
         dialogue.paused = true;
-        AmongUsClient.Instance.TutorialMapId = (int) MapNames.Skeld;
-        yield return StartCoroutine(mainMenu.GetComponentInChildren<FreeplayPopover>(true).hostGameButton.CoStartGame());
+        AmongUsClient.Instance.TutorialMapId = (int)MapNames.Skeld;
+        yield return StartCoroutine(mainMenu.GetComponentInChildren<FreeplayPopover>(true).hostGameButton
+            .CoStartGame());
         yield return WaitForEnterGame();
         dialogue.NextDialogue();
 
         //Can now use HudManager, ShipStatus, PlayerControl ect, since the player was sent to freeplay
-        PlayerControl.LocalPlayer.transform.position = ShipStatus.Instance.EmergencyButton.transform.position + Vector3.down * 2;
+        PlayerControl.LocalPlayer.transform.position =
+            ShipStatus.Instance.EmergencyButton.transform.position + Vector3.down * 2;
         charTransform.localPosition = ShipStatus.Instance.EmergencyButton.transform.position + Vector3.up * 1.5f;
         ShipStatus.Instance.CloseDoorsOfType(SystemTypes.Cafeteria);
         ShipStatus.Instance.enabled = false; //To stop the AutoOpenDoors from reopening
@@ -121,8 +133,8 @@ public class IntroductionScreen(IntPtr ptr) : MonoBehaviour(ptr)
         dialogue.NextDialogue();
         yield return WaitForEmoteWheelToBeOpened();
         yield return WaitForPlayerToEmote();
-        var wardrobe = Instantiate(AmongUsClient.Instance.NonAddressableSpawnableObjects.First(
-            x => x.gameObject.name == "Lobby").transform.FindChild("panel_Wardrobe"));
+        var wardrobe = Instantiate(AmongUsClient.Instance.NonAddressableSpawnableObjects
+            .First(x => x.gameObject.name == "Lobby").transform.FindChild("panel_Wardrobe"));
         var wardrobeSlideTarget = ShipStatus.Instance.EmergencyButton.transform.position + Vector3.left * 2;
         var wardrobeSlideSource = wardrobeSlideTarget + Vector3.up * 10;
         yield return StartCoroutine(Effects.Slide2DWorld(wardrobe, wardrobeSlideSource, wardrobeSlideTarget, 1f));
@@ -142,8 +154,9 @@ public class IntroductionScreen(IntPtr ptr) : MonoBehaviour(ptr)
         foreach (var otherTab in customizationMenu.Tabs.Where(x => x != tab))
         {
             otherTab.Button.gameObject.SetActive(false);
-            otherTab.Button.transform.parent.GetChild(0).GetComponent<SpriteRenderer>().color = new(1, 1, 1, .5f);
+            otherTab.Button.transform.parent.GetChild(0).GetComponent<SpriteRenderer>().color = new Color(1, 1, 1, .5f);
         }
+
         HudManager.Instance.FullScreen.maskInteraction = SpriteMaskInteraction.VisibleOutsideMask;
         mask = new GameObject("Mask").AddComponent<SpriteMask>();
         mask.sprite = EmotesModAssets.Circle;
@@ -176,7 +189,9 @@ public class IntroductionScreen(IntPtr ptr) : MonoBehaviour(ptr)
         StartCoroutine(Effects.Slide2D(charTransform, charTransform.position, charTransform.position + Vector3.up * 10,
             2));
         yield return new WaitForSeconds(0.1f);
-        StartCoroutine(Effects.Slide2D(PlayerControl.LocalPlayer.transform, PlayerControl.LocalPlayer.transform.position, PlayerControl.LocalPlayer.transform.position + Vector3.up * 10,
+        StartCoroutine(Effects.Slide2D(PlayerControl.LocalPlayer.transform,
+            PlayerControl.LocalPlayer.transform.position,
+            PlayerControl.LocalPlayer.transform.position + Vector3.up * 10,
             2));
         PlayerControl.LocalPlayer.RpcPlayEmote(SpinEmote);
         PlayerControl.LocalPlayer.lightSource.transform.parent = null;
@@ -184,7 +199,7 @@ public class IntroductionScreen(IntPtr ptr) : MonoBehaviour(ptr)
         EmotesPlugin.Instance.HasFinishedIntroduction.Value = true;
         text.transform.SetParent(transform, true);
         text.alignment = MenuAlignment;
-        SetMainMenuPositionFromAspect(Screen.width / (float) Screen.height);
+        SetMainMenuPositionFromAspect(Screen.width / (float)Screen.height);
         AmongUsClient.Instance.ExitGame(DisconnectReasons.ExitGame);
         yield return WaitForExitGame();
         //Back to mainmenu
@@ -209,17 +224,11 @@ public class IntroductionScreen(IntPtr ptr) : MonoBehaviour(ptr)
         panel.SetActive(true);
         StartCoroutine(Effects.Slide2DWorld(accountHeader, accountHeader.position,
             accountHeader.position + Vector3.down * 2));
-        yield return StartCoroutine(Effects.Slide2DWorld(panel.transform, panel.transform.position + Vector3.left * 10, panel.transform.position));
+        yield return StartCoroutine(Effects.Slide2DWorld(panel.transform, panel.transform.position + Vector3.left * 10,
+            panel.transform.position));
         aspectPosition.enabled = true;
         Destroy(gameObject);
     }
-
-    public static AnimationClip WaveClip => EmotesModAssets.AllEmotes.Find(x => x.name == "Wave").animation.Value;
-    public static Emote SpinEmote => EmotesModAssets.AllEmotes.Find(x => x.name == "Spin");
-    public static AnimationClip SpinClip => SpinEmote.animation.Value;
-    public static AnimationClip ThinkClip => EmotesModAssets.AllEmotes.Find(x => x.name == "Think").animation.Value;
-    public static AnimationClip BoingClip => EmotesModAssets.AllEmotes.Find(x => x.name == "Boing").animation.Value;
-    public static AnimationClip ThumbsUpClip => EmotesModAssets.AllEmotes.Find(x => x.name == "Thumbs Up").animation.Value;
 
     public IEnumerator AnimateFirstSlide()
     {
@@ -235,67 +244,44 @@ public class IntroductionScreen(IntPtr ptr) : MonoBehaviour(ptr)
 
     public IEnumerator WaitForNextStep()
     {
-        int index = dialogue.index;
-        while (dialogue.index == index)
-        {
-            yield return null;
-        }
+        var index = dialogue.index;
+        while (dialogue.index == index) yield return null;
     }
 
     public IEnumerator WaitForEnterGame()
     {
         while (PlayerControl.LocalPlayer == null || ShipStatus.Instance == null || !HudManager.InstanceExists)
-        {
             yield return null;
-        }
     }
-    
+
     public IEnumerator WaitForExitGame()
     {
-        while (PlayerControl.LocalPlayer)
-        {
-            yield return null;
-        }
+        while (PlayerControl.LocalPlayer) yield return null;
     }
 
     public IEnumerator WaitForEmoteWheelToBeOpened()
     {
-        while (!HudManagerPatches.EmoteWheelExists)
-        {
-            yield return null;
-        }
+        while (!HudManagerPatches.EmoteWheelExists) yield return null;
     }
 
     public IEnumerator WaitForPlayerToEmote()
     {
-        while (EmoteBehaviour.Local == null || !EmoteBehaviour.Local.IsEmoting)
-        {
-            yield return null;
-        }
+        while (EmoteBehaviour.Local == null || !EmoteBehaviour.Local.IsEmoting) yield return null;
     }
 
     public IEnumerator WaitForWardrobeToBeOpened()
     {
-        while (!PlayerCustomizationMenu.Instance)
-        {
-            yield return null;
-        }
+        while (!PlayerCustomizationMenu.Instance) yield return null;
     }
 
     public IEnumerator WaitForWardrobeToBeClosed()
     {
-        while (PlayerCustomizationMenu.Instance)
-        {
-            yield return null;
-        }
+        while (PlayerCustomizationMenu.Instance) yield return null;
     }
 
     public IEnumerator WaitForGameObjectToBeActive(GameObject go)
     {
         // Also stop waiting if the object is destroyed (e.g. the wardrobe was closed first)
-        while (go != null && !go.activeInHierarchy)
-        {
-            yield return null;
-        }
+        while (go != null && !go.activeInHierarchy) yield return null;
     }
 }

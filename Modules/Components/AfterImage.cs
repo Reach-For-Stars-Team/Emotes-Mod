@@ -8,6 +8,7 @@ public class AfterImage(IntPtr ptr) : MonoBehaviour(ptr)
     public float time;
     public float duration = 0.7f;
     public SpriteRenderer spriteRenderer;
+
     private void Start()
     {
         spriteRenderer = GetComponent<SpriteRenderer>();
@@ -16,7 +17,8 @@ public class AfterImage(IntPtr ptr) : MonoBehaviour(ptr)
     private void Update()
     {
         time += Time.deltaTime;
-        spriteRenderer.color = Color.Lerp(SolidColor(spriteRenderer.color), ClearColor(spriteRenderer.color), time / duration);
+        spriteRenderer.color = Color.Lerp(SolidColor(spriteRenderer.color), ClearColor(spriteRenderer.color),
+            time / duration);
         if (spriteRenderer.color.a <= 0) Destroy(gameObject);
     }
 
@@ -24,7 +26,7 @@ public class AfterImage(IntPtr ptr) : MonoBehaviour(ptr)
     {
         return new Color(color.r, color.g, color.b, 0);
     }
-    
+
     private Color SolidColor(Color color)
     {
         return new Color(color.r, color.g, color.b, 1);

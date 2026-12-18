@@ -6,8 +6,9 @@ namespace EmotesMod.Modules.Components;
 public class EmotesTab(IntPtr ptr) : MonoBehaviour(ptr)
 {
     public PlayerCustomizationMenu menu;
-    bool equippedTextState;
-    bool equipButtonState;
+    private bool equipButtonState;
+    private bool equippedTextState;
+
     public void OnEnable()
     {
         if (menu == null) return;
@@ -21,7 +22,7 @@ public class EmotesTab(IntPtr ptr) : MonoBehaviour(ptr)
             menu.equipButton.SetActive(false);
         })));
     }
-    
+
     public void OnDisable()
     {
         if (menu == null) return;

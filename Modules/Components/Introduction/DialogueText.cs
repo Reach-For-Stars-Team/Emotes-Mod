@@ -10,7 +10,9 @@ namespace EmotesMod.Modules.Components.Introduction;
 public class DialogueText(IntPtr ptr) : MonoBehaviour(ptr)
 {
     public TextMeshPro text;
-    public List<string> dialogue = [
+
+    public List<string> dialogue =
+    [
         "Welcome to Emotes Mod 2.0!",
         "Let's have a tour shall we?",
         string.Empty,
@@ -19,13 +21,15 @@ public class DialogueText(IntPtr ptr) : MonoBehaviour(ptr)
         "A wardrobe has appeared, use it to edit your Emote Wheel",
         "You can drag and drop emotes onto the wheel, ordering them as you please",
         "That should be all",
-        String.Empty,
+        string.Empty,
         "If you're an OG, you can redeem\nthe <b>`legacyemotes`</b> code by going to\nMy Account => Redeem Reward\nTo unlock old & removed emotes.",
         "One last thing, there may or may not\nbe secret emotes you can access by\ndownloading <color=yellow>Achievements API</color>..."
     ];
+
     public int index = -1;
-    public bool paused = false;
+    public bool paused;
     public float skipCooldown;
+
     private void Start()
     {
         text = GetComponent<TextMeshPro>();
@@ -35,12 +39,21 @@ public class DialogueText(IntPtr ptr) : MonoBehaviour(ptr)
     private void Update()
     {
         skipCooldown -= Time.deltaTime;
-        
+
         if (skipCooldown > 0) return;
         if (paused) return;
-        if (Input.GetMouseButton(0)) NextDialogue();
+        bool proceed;
+        if (Input.touchSupported && Input.touchCount > 0)
+        {
+            proceed = Input.GetTouch(0).phase == TouchPhase.Began;
+        }
+        else
+        {
+            proceed = Input.GetMouseButton(0);
+        }
+        if (proceed) NextDialogue();
     }
-    
+
     public void NextDialogue()
     {
         index++;
@@ -49,6 +62,7 @@ public class DialogueText(IntPtr ptr) : MonoBehaviour(ptr)
             index = 0;
             return;
         }
+
         text.text = dialogue[index];
         skipCooldown = Mathf.Clamp(text.text.Length / 25f, 0, 2);
         StartCoroutine(CoFadeText(0.7f).WrapToIl2Cpp());

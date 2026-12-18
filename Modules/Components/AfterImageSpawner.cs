@@ -5,8 +5,8 @@ namespace EmotesMod.Modules.Components;
 
 public class AfterImageSpawner(IntPtr ptr) : MonoBehaviour(ptr)
 {
-    private float colorLerp;
     public SpriteRenderer spriteRenderer;
+    private float colorLerp;
 
     private void Start()
     {
@@ -26,7 +26,7 @@ public class AfterImageSpawner(IntPtr ptr) : MonoBehaviour(ptr)
         var rend = newAfterImage.AddComponent<SpriteRenderer>();
         rend.flipX = spriteRenderer.flipX;
         rend.color = Color.HSVToRGB(Mathf.Repeat(colorLerp, 1), 1f, 1f);
-        rend.material = new(spriteRenderer.material);
+        rend.material = new Material(spriteRenderer.material);
         rend.material.SetColor(PlayerMaterial.BackColor, rend.color);
         rend.material.SetColor(PlayerMaterial.BodyColor, rend.color);
         rend.material.SetColor(PlayerMaterial.VisorColor, rend.color);
