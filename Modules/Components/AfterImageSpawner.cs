@@ -1,0 +1,36 @@
+using System;
+using UnityEngine;
+
+namespace EmotesMod.Modules.Components;
+
+public class AfterImageSpawner(IntPtr ptr) : MonoBehaviour(ptr)
+{
+    private float colorLerp;
+    public SpriteRenderer spriteRenderer;
+
+    private void Start()
+    {
+        if (!spriteRenderer) spriteRenderer = GetComponent<SpriteRenderer>();
+    }
+
+    private void FixedUpdate()
+    {
+        if (spriteRenderer == null) return;
+        colorLerp += Time.deltaTime;
+        var newAfterImage = new GameObject("AfterImage");
+        newAfterImage.transform.SetParent(spriteRenderer.transform.parent);
+        newAfterImage.transform.localScale = spriteRenderer.transform.localScale;
+        newAfterImage.transform.localPosition = spriteRenderer.transform.localPosition + new Vector3(0f, 0f, 1f);
+        newAfterImage.transform.SetParent(null, true);
+        newAfterImage.layer = gameObject.layer;
+        var rend = newAfterImage.AddComponent<SpriteRenderer>();
+        rend.flipX = spriteRenderer.flipX;
+        rend.color = Color.HSVToRGB(Mathf.Repeat(colorLerp, 1), 1f, 1f);
+        rend.material = new(spriteRenderer.material);
+        rend.material.SetColor(PlayerMaterial.BackColor, rend.color);
+        rend.material.SetColor(PlayerMaterial.BodyColor, rend.color);
+        rend.material.SetColor(PlayerMaterial.VisorColor, rend.color);
+        rend.sprite = spriteRenderer.sprite;
+        newAfterImage.AddComponent<AfterImage>();
+    }
+}

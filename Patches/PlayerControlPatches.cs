@@ -1,3 +1,5 @@
+using EmotesMod.Modules;
+using EmotesMod.Modules.Achievements;
 using EmotesMod.Modules.Components;
 using HarmonyLib;
 using Hazel;
@@ -37,7 +39,7 @@ public class PlayerControlPatches
     {
         var emoteBehaviour = __instance.GetComponent<EmoteBehaviour>();
         if (emoteBehaviour == null || emoteBehaviour.currentEmote == null) return true;
-        if (emoteBehaviour.currentEmote.CanMove.Value)
+        if (emoteBehaviour.currentEmote.canMove.Value)
         {
             __instance.FlipX = __instance.Velocity.x <= 0;
             return false;
@@ -65,13 +67,24 @@ public class PlayerControlPatches
     }
     
     [HarmonyPatch(typeof(PlayerControl), nameof(PlayerControl.Die))]
-    [HarmonyPatch(typeof(PlayerControl), nameof(PlayerControl.OnGameEnd))]
-    [HarmonyPatch(typeof(PlayerControl), nameof(PlayerControl.OnGameStart))]
-    [HarmonyPatch(typeof(PlayerControl), nameof(PlayerControl.ResetForMeeting))]
     [HarmonyPostfix]
     public static void PlayerControl_Die_Postfix(PlayerControl __instance)
     {
-        if (HudManagerPatches.EmoteCanvas) HudManagerPatches.EmoteCanvas.transform.GetChild(0).gameObject.SetActive(false);
-        __instance.gameObject.GetComponent<EmoteBehaviour>().StopEmote();
+        var emoteBehaviour = __instance.gameObject.GetComponent<EmoteBehaviour>();
+        if (__instance.AmOwner && emoteBehaviour.IsEmoting)
+        {
+            AchievementsCompat.UnlockAchievement(AchievementNames.OneLastDance);
+        }
+    }
+    
+    
+    [HarmonyPatch(typeof(PlayerControl), nameof(PlayerControl.OnGameEnd))]
+    [HarmonyPatch(typeof(PlayerControl), nameof(PlayerControl.OnGameStart))]
+    [HarmonyPatch(typeof(PlayerControl), nameof(PlayerControl.ResetForMeeting))]
+    [HarmonyPatch(typeof(PlayerControl), nameof(PlayerControl.Die))]
+    public static void EndEmoting_Patches(PlayerControl __instance)
+    {
+        var emoteBehaviour = __instance.gameObject.GetComponent<EmoteBehaviour>();
+        emoteBehaviour.StopEmote();
     }
 }

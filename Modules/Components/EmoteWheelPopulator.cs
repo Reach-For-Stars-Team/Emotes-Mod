@@ -12,7 +12,7 @@ namespace EmotesMod.Modules.Components
         public Il2CppReferenceField<Button> buttonPrefab;
         public List<GameObject> objects = new();
         public int index = 0;
-        private CircleArrange circleArrange;
+        public CircleArrange circleArrange;
 
         public EmoteWheelPopulator(IntPtr ptr) : base(ptr)
         {
@@ -26,6 +26,11 @@ namespace EmotesMod.Modules.Components
 
         public virtual void Populate()
         {
+            if (!circleArrange)
+            {
+                Start();
+                return;
+            }
             foreach (var button in objects)
             {
                 Destroy(button.gameObject);

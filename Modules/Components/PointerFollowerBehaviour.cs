@@ -36,7 +36,7 @@ public class PointerFollowerBehaviour(IntPtr ptr) : MonoBehaviour(ptr)
         spriteRenderer.enabled = b;
         if (emote == null) return;
         
-        if (emote.PointerSprite.Value) spriteRenderer.sprite = emote.PointerSprite.Value;
-        spriteRenderer.material = emote.PointerUsesPlayerColor.Value ? pc.cosmetics.bodySprites[0].BodySprite.material : new Material(Shader.Find("Sprites/Default"));
+        if (emote.pointerSprite.Value) spriteRenderer.sprite = emote.pointerSprite.Value;
+        spriteRenderer.material = emote.pointerUsesPlayerColor.Value ? pc.cosmetics.bodySprites[0].BodySprite.material : new Material(Shader.Find("Sprites/Default"));
     }
 }

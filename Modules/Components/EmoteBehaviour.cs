@@ -14,9 +14,11 @@ namespace EmotesMod.Modules.Components
         public PlayerControl pc;
         public PointerFollowerBehaviour pointerFollowerBehaviour;
         public static EmoteBehaviour Local;
+        public AudioSource source;
         public bool IsEmoting => currentEmote != null;
 
         private Coroutine emoteRoutine;
+        private AfterImageSpawner _rainbowTrailBehaviour;
 
         public void PlayEmote(Emote emote)
         {
@@ -29,8 +31,8 @@ namespace EmotesMod.Modules.Components
         {
             if (!currentEmote) return;
 
-            var animation = currentEmote.Animation.Value;
-            var hasPointer = currentEmote.PointerSprite.Value != null;
+            var animation = currentEmote.animation.Value;
+            var hasPointer = currentEmote.pointerSprite.Value != null;
 
             if (animation == null && !hasPointer)
             {
@@ -39,8 +41,8 @@ namespace EmotesMod.Modules.Components
             }
 
             if (animation == null) emoteRoutine = StartCoroutine(CoHandleCursorOnlyEmote().WrapToIl2Cpp());
-            else if (currentEmote.CanMove.Value) emoteRoutine = StartCoroutine(CoHandleContinuousEmote().WrapToIl2Cpp());
-            else emoteRoutine = StartCoroutine(CoHandleIdleEmote(currentEmote.PlayLooped.Value).WrapToIl2Cpp());
+            else if (currentEmote.canMove.Value) emoteRoutine = StartCoroutine(CoHandleContinuousEmote().WrapToIl2Cpp());
+            else emoteRoutine = StartCoroutine(CoHandleIdleEmote(currentEmote.playLooped.Value).WrapToIl2Cpp());
 
             if (hasPointer && pointerFollowerBehaviour)
                 pointerFollowerBehaviour.SetActive(true, currentEmote);
@@ -60,6 +62,10 @@ namespace EmotesMod.Modules.Components
                 anim.Play(animation, 1);
                 p.cosmetics.gameObject.SetActive(false);
             }
+            
+            source.clip = currentEmote.soundEffect.Value;
+            source.loop = currentEmote.loopAudio.Value;
+            if (source.clip) source.Play();
         }
 
         private void SetEmoteHud(bool active)
@@ -73,7 +79,7 @@ namespace EmotesMod.Modules.Components
         public IEnumerator CoHandleIdleEmote(bool loop)
         {
             var emote = currentEmote;
-            var animation = emote.Animation.Value;
+            var animation = emote.animation.Value;
 
             SetEmoteHud(true);
             pc.cosmetics.gameObject.SetActive(false);
@@ -98,7 +104,7 @@ namespace EmotesMod.Modules.Components
         public IEnumerator CoHandleContinuousEmote()
         {
             var emote = currentEmote;
-            var animation = emote.Animation.Value;
+            var animation = emote.animation.Value;
 
             SetEmoteHud(true);
             pc.cosmetics.gameObject.SetActive(false);
@@ -151,11 +157,23 @@ namespace EmotesMod.Modules.Components
                 anim.Play(pc.MyPhysics.Animations.group.IdleAnim);
                 p.cosmetics.gameObject.SetActive(true);
             }
+            
+            source.Stop();
         }
 
         private void Start()
         {
             if (pc.AmOwner) Local = this;
+            source = gameObject.AddComponent<AudioSource>();
+            source.loop = true;
+            _rainbowTrailBehaviour = gameObject.AddComponent<AfterImageSpawner>();
+            _rainbowTrailBehaviour.spriteRenderer = pc.cosmetics.currentBodySprite.BodySprite;
+            _rainbowTrailBehaviour.enabled = false;
+        }
+
+        private void Update()
+        {
+            _rainbowTrailBehaviour.enabled = IsEmoting && currentEmote ? currentEmote.rainbowTrail.Value : false;
         }
 
         private void OnDestroy()

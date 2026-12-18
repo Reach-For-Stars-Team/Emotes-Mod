@@ -24,16 +24,6 @@ namespace EmotesMod.Modules.Components
 
         public void OnClick()
         {
-            if (Emote.name.ToLower() == "twerk")
-            {
-                var snare = AchievementsManager.FindAchievement("Snare")?.Achievement as RuntimeCountAchievement;
-                if (EmotesPlugin.AchievementsEnabled)
-                {
-                    snare?.Increment(1, false);
-                }
-
-                if (snare is { Unlocked: true }) return;
-            }
             PlayerControl.LocalPlayer?.RpcPlayEmote(Emote);
             transform.parent.parent.gameObject.SetActive(false);
         }
@@ -51,11 +41,16 @@ namespace EmotesMod.Modules.Components
             button.Value?.transition = Selectable.Transition.ColorTint;
             if (index != -1) nameText.Value?.text += $" ({index})";
             var image = GetComponentInChildren<Image>();
-            image.sprite = emote.EmoteIcon.Value;
-            if ((emote.PointerSprite.Value && emote.PointerUsesPlayerColor) || !emote.PointerSprite.Value) image.material = new Material(HatManager.Instance.PlayerMaterial);
+            image.sprite = emote.emoteIcon.Value;
+            image.preserveAspect = true;
+            if (!emote.pointerSprite.Value) image.material = new Material(HatManager.Instance.PlayerMaterial);
+            else
+            {
+                if (emote.pointerUsesPlayerColor) image.material = HatManager.Instance.PlayerMaterial;
+            }
             PlayerMaterial.SetColors(DataManager.Player.Customization.colorID, image.material);
-            image.sprite = emote.EmoteIcon.Value;
-            button.Value?.image.sprite = emote.EmoteIcon.Value;
+            image.sprite = emote.emoteIcon.Value;
+            button.Value?.image.sprite = emote.emoteIcon.Value;
             gameObject.FixTextFont();
         }
 

@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using Cpp2IL.Core.Extensions;
-using EmotesMod.Modules.Components;
 using EmotesMod.Modules.ScriptableObjects;
 using Il2CppInterop.Runtime;
 using UnityEngine;
@@ -21,6 +20,7 @@ public static class EmotesModAssets
     public static GameObject EmoteCanvasInventory;
     public static Sprite EmoteButton;
     public static Sprite EmoteButtonHover;
+    public static Sprite Circle;
     public static List<Emote> AllEmotes = new();
 
     public static List<List<Emote>> GetEmoteGroups()
@@ -38,9 +38,11 @@ public static class EmotesModAssets
             var group = new List<Emote>();
             foreach (var name in names.Take(MaxItemsPerPage))
             {
+                var emote = AllEmotes.Find(x => x != null && x.name == name);
+                if (!EmotesPlugin.Instance.LegacyEmotes.Value && emote.isLegacy) continue;
                 group.Add(string.IsNullOrEmpty(name)
                     ? null
-                    : AllEmotes.Find(x => x != null && x.name == name));
+                    : emote);
             }
             emoteGroups.Add(group);
         }
@@ -59,6 +61,7 @@ public static class EmotesModAssets
         EmoteCanvasInventory = Bundle.LoadAsset<GameObject>("EmoteCanvas_Inventory.prefab")?.DontUnload();
         EmoteTabIcon = Bundle.LoadSprite("TabIcon")?.DontUnload();
         EmoteButton = Bundle.LoadSprite("EmoteButton")?.DontUnload();
+        Circle = Bundle.LoadSprite("Circle")?.DontUnload();
         EmoteButtonHover = Bundle.LoadSprite("EmoteButtonHover")?.DontUnload();
         
         foreach (var obj in Bundle.LoadAllAssets(Il2CppType.Of<Emote>()))
@@ -70,9 +73,21 @@ public static class EmotesModAssets
             }
         }
         
+        foreach (var obj in Bundle.LoadAllAssets(Il2CppType.Of<Texture2D>()))
+        {
+            var tex = obj.TryCast<Texture2D>();
+            if (tex != null)
+            {
+                tex.filterMode = FilterMode.Point;
+            }
+        }
+        
         string defaultConfig = string.Empty;
         int c = 0;
-        foreach (var emote in AllEmotes.Take(MaxItemsPerPage * PagesCount))
+        var emotePool = new List<Emote>(AllEmotes);
+        if (!EmotesPlugin.Instance.LegacyEmotes.Value) emotePool = emotePool.Where(x => !x.isLegacy).ToList();
+        emotePool = emotePool.Where(x => !x.isAchievementLocked).ToList();
+        foreach (var emote in emotePool.Take(MaxItemsPerPage * PagesCount))
         {
             defaultConfig += emote.name + ";";
             c++;

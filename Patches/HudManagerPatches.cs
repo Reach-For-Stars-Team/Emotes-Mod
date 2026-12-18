@@ -1,5 +1,6 @@
 using System;
 using BepInEx.Unity.IL2CPP;
+using EmotesMod.Modules;
 using EmotesMod.Modules.Components;
 using HarmonyLib;
 using Rewired;
@@ -13,7 +14,8 @@ namespace EmotesMod.Patches;
 public class HudManagerPatches
 {
     private static GameObject _emoteCanvas;
-
+    public static bool EmoteWheelExists => _emoteCanvas != null;
+    public static PassiveButton EmoteButton;
     public static GameObject EmoteCanvas
     {
         get
@@ -26,15 +28,16 @@ public class HudManagerPatches
 
     public static bool CanOpenEmoteWheel()
     {
-        return !PlayerControl.LocalPlayer.Data.IsDead && IntroCutscene.Instance == null;
+        return !PlayerControl.LocalPlayer.Data.IsDead;
     }
 
     [HarmonyPatch(typeof(HudManager), nameof(HudManager.Update))]
     [HarmonyPostfix]
     public static void HudManager_Update_Postfix(HudManager __instance)
     {
+        if (!CanOpenEmoteWheel()) return;
         var player = ReInput.players.GetPlayer(0);
-        if (player.GetButtonDown(InputPatches.OpenEmoteWheelBind.id) && CanOpenEmoteWheel())
+        if (player.GetButtonDown(InputPatches.OpenEmoteWheelBind.id))
         {
             var wheel = EmoteCanvas.transform.GetChild(0).gameObject;
             wheel.SetActive(!wheel.activeSelf);
@@ -61,7 +64,8 @@ public class HudManagerPatches
     [HarmonyPostfix]
     public static void HudManager_Start_Postfix(HudManager __instance)
     {
-        __instance.StartCoroutine(Effects.ActionAfterDelay(0.1f, new Action(CreateButtonAndroid)));
+        if (EmoteButton != null) return;
+        CreateButtonAndroid();
     }
 
     private static void LazyInstantiateHud()
@@ -84,6 +88,7 @@ public class HudManagerPatches
         button.OnClick = new Button.ButtonClickedEvent();
         button.OnClick.AddListener(new Action(() =>
         {
+            if (!CanOpenEmoteWheel()) return;
             var wheel = EmoteCanvas.transform.GetChild(0).gameObject;
             wheel.SetActive(!wheel.activeSelf);
         }));
@@ -95,5 +100,6 @@ public class HudManagerPatches
         {
             Object.Destroy(aspectPosition.gameObject);
         }
+        EmoteButton = button;
     }
 }

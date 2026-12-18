@@ -1,24 +1,24 @@
 ﻿using System;
-using System.Linq;
 using AchievementsAPI;
 using AchievementsAPI.API;
 using BepInEx;
 using BepInEx.Configuration;
 using BepInEx.Unity.IL2CPP;
+using EmotesMod.Modules;
+using EmotesMod.Modules.Achievements;
 using EmotesMod.Modules.Components;
+using EmotesMod.Modules.Components.Introduction;
 using EmotesMod.Modules.ScriptableObjects;
 using EmotesMod.Patches;
 using HarmonyLib;
 using Il2CppInterop.Runtime.Injection;
 using UnityEngine;
-using UnityEngine.Events;
-using UnityEngine.EventSystems;
 using UnityEngine.SceneManagement;
 using Object = UnityEngine.Object;
 
 namespace EmotesMod;
 
-[BepInAutoPlugin("EmotesMod", "Emotes Mod", "1.4.1")]
+[BepInAutoPlugin("EmotesMod", "Emotes Mod", "2.0.0")]
 [BepInProcess("Among Us.exe")]
 [BepInDependency(AchievementsAPIPlugin.Id, BepInDependency.DependencyFlags.SoftDependency)]
 public partial class EmotesPlugin : BasePlugin
@@ -26,6 +26,9 @@ public partial class EmotesPlugin : BasePlugin
     public Harmony Harmony { get; } = new(Id);
     public static EmotesPlugin Instance { get; private set; }
     public ConfigEntry<string> EmotesPageConfig;
+    public ConfigEntry<bool> LegacyEmotes;
+    public ConfigEntry<bool> HasFinishedIntroduction;
+
     public override void Load()
     {
         Instance = this;
@@ -41,6 +44,14 @@ public partial class EmotesPlugin : BasePlugin
         ClassInjector.RegisterTypeInIl2Cpp<EmotesTab>();
         ClassInjector.RegisterTypeInIl2Cpp<PointerFollowerBehaviour>();
         ClassInjector.RegisterTypeInIl2Cpp<EmoteCancelBehaviour>();
+        ClassInjector.RegisterTypeInIl2Cpp<IntroductionScreen>();
+        ClassInjector.RegisterTypeInIl2Cpp<DialogueText>();
+        ClassInjector.RegisterTypeInIl2Cpp<AfterImageSpawner>();
+        ClassInjector.RegisterTypeInIl2Cpp<AfterImage>();
+        
+        LegacyEmotes = Config.Bind("Emote Unlocking", "Unlock Legacy Emotes", false);
+        HasFinishedIntroduction = Config.Bind("Walkthrough", "Has finished introduction", false);
+        
         EmotesModAssets.Initialize();
         SceneManager.add_activeSceneChanged(new Action<Scene, Scene>((_, _) =>
         {
@@ -50,19 +61,11 @@ public partial class EmotesPlugin : BasePlugin
             }
         }));
 
-        if (IL2CPPChainloader.Instance.Plugins.ContainsKey(AchievementsAPIPlugin.Id)) InitializeAchievements();
+        AchievementsEnabled = IL2CPPChainloader.Instance.Plugins.ContainsKey(AchievementsAPIPlugin.Id);
+        if (AchievementsEnabled) AchievementsCompat.Initialize();
         Log.LogMessage("Emotes Mod Loaded Successfully! ^_____^");
         Harmony.PatchAll();
     }
 
     public static bool AchievementsEnabled = false;
-    public void InitializeAchievements()
-    {
-        AchievementsEnabled = true;
-        var tab = new SoftAchievementsTab("Secret Emotes", Color.red, EmotesModAssets.EmoteTabIcon,
-            null, modName: "Emotes Mod", () => EmotesModAssets.EmoteTabIcon);
-        tab.RegisterAchievement(new RuntimeAchievement("Shattered Across Time And Space", "✡︎⚐︎🕆︎ 😐︎☠︎⚐︎🕈︎ 🕈︎☟︎✌︎❄︎ ✡︎⚐︎🕆︎ 👎︎✋︎👎︎ 🖳︎✆︎", icon:EmotesModAssets.EmoteTabIcon, 666, true, tags:[ "WD" ]));
-        tab.RegisterAchievement(new RuntimeCountAchievement("Omega Twerk", "You need serious help.", icon:EmotesModAssets.EmoteTabIcon, 99, tags:[ "SNARE" ], requiredValue:100));
-        AchievementsManager.RegisterTab(tab);
-    }
 }

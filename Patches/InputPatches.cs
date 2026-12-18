@@ -20,7 +20,7 @@ public class InputPatches
         PlayPrimaryEmote = RegisterModBind(__instance.userData, "PlayPrimaryEmote", "Play Primary Emoting", "Emotes Mod", KeyboardKeyCode.X);
     }
 
-    public static InputAction RegisterModBind(UserData userData, string id, string name, string? group, KeyboardKeyCode key, int category = 0, int elementIdentifierId = -1, InputActionType type = InputActionType.Button, ModifierKey[]? modifiers = null)
+    public static InputAction RegisterModBind(UserData userData, string id, string name, string group, KeyboardKeyCode key, int category = 0, int elementIdentifierId = -1, InputActionType type = InputActionType.Button, ModifierKey[] modifiers = null)
     {
         userData.AddAction(category);
         var action = userData.GetAction(userData.actions.Count - 1)!;

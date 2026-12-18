@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using AchievementsAPI.API;
+using EmotesMod.Modules.Achievements;
 using EmotesMod.Modules.ScriptableObjects;
 using Il2CppInterop.Runtime.InteropTypes.Fields;
 using UnityEngine;
@@ -31,7 +33,7 @@ namespace EmotesMod.Modules.Components
             });
         }
 
-        public void Populate()
+        public override void Populate()
         {
             for (int i = 0; i < transform.childCount; i++)
             {
@@ -61,13 +63,31 @@ namespace EmotesMod.Modules.Components
             foreach (var emoteName in page)
             {
                 var emote = EmotesModAssets.AllEmotes.Find(x => x.name == emoteName);
-                    emotes.Add(emote);
+                if (!emote) continue;
+                if (emote.isLegacy && !EmotesPlugin.Instance.LegacyEmotes.Value) continue;
+                if (emote.isAchievementLocked)
+                {
+                    if (!EmotesPlugin.AchievementsEnabled) continue;
+                    if (AchievementsCompat.IsLocked(emote)) continue;
+                }
+                emotes.Add(emote);
             }
             return emotes.Take(8).ToList();
         }
         private List<Emote> GetUnequipped()
         {
-            return EmotesModAssets.AllEmotes.Where(x => !EmotesPlugin.Instance.EmotesPageConfig.Value.Contains(x.name)).ToList();
+            var unequipped = EmotesModAssets.AllEmotes
+                .Where(x => !EmotesPlugin.Instance.EmotesPageConfig.Value.Contains(x.name)).ToList();
+            if (!EmotesPlugin.AchievementsEnabled) unequipped = unequipped.Where(AchievementsCompat.IsUnlocked).ToList();
+            else
+            {
+                foreach (var emote in EmotesModAssets.AllEmotes.Where(AchievementsCompat.IsLocked))
+                {
+                    unequipped.Remove(emote);
+                }
+            }
+            if (!EmotesPlugin.Instance.LegacyEmotes.Value) unequipped = unequipped.Where(x => !x.isLegacy).ToList();
+            return unequipped;
         }
         
         public override void PopulateNext()
