@@ -28,7 +28,7 @@ public class HudManagerPatches
 
     public static bool CanOpenEmoteWheel()
     {
-        return !PlayerControl.LocalPlayer.Data.IsDead;
+        return PlayerControl.LocalPlayer && !PlayerControl.LocalPlayer.Data.IsDead;
     }
 
     [HarmonyPatch(typeof(HudManager), nameof(HudManager.Update))]
@@ -39,8 +39,7 @@ public class HudManagerPatches
         var player = ReInput.players.GetPlayer(0);
         if (player.GetButtonDown(InputPatches.OpenEmoteWheelBind.id))
         {
-            var wheel = EmoteCanvas.transform.GetChild(0).gameObject;
-            wheel.SetActive(!wheel.activeSelf);
+            ToggleWheel();
         }
         else if (player.GetButtonDown(InputPatches.StopEmotingBind.id))
             PlayerControl.LocalPlayer.RpcStopEmote();
@@ -58,6 +57,14 @@ public class HudManagerPatches
                 }
             }
         }
+    }
+    
+    private static void ToggleWheel()
+    {
+        bool firstTime = _emoteCanvas.IsDestroyedOrNull();
+        var wheel = EmoteCanvas.transform.GetChild(0).gameObject;
+        if (firstTime) { wheel.SetActive(false); wheel.SetActive(true); return; }
+        wheel.SetActive(!wheel.activeSelf);
     }
 
     [HarmonyPatch(typeof(HudManager), nameof(HudManager.Start))]
