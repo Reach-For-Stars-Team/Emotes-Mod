@@ -50,7 +50,7 @@
             "AmongUs.GameLibs.Steam": {
               "suppressParent": "All",
               "target": "Package",
-              "version": "[2025.10.14, )"
+              "version": "[2026.9.29, )"
             },
             "BepInEx.AutoPlugin": {
               "suppressParent": "All",
@@ -67,10 +67,6 @@
               "include": "Compile, Build, ContentFiles, Analyzers, BuildTransitive",
               "target": "Package",
               "version": "[6.0.0-be.735, )"
-            },
-            "Reactor": {
-              "target": "Package",
-              "version": "[2.3.1, )"
             }
           },
           "imports": [
@@ -99,7 +95,7 @@
               "privateAssets": "all"
             }
           },
-          "runtimeIdentifierGraphPath": "/usr/lib64/dotnet/sdk/10.0.109/RuntimeIdentifierGraph.json"
+          "runtimeIdentifierGraphPath": "/usr/lib64/dotnet/sdk/10.0.113/RuntimeIdentifierGraph.json"
         }
       }
     }

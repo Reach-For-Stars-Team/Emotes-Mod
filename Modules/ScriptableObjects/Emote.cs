@@ -1,20 +1,31 @@
 using System;
-using System.Runtime.InteropServices;
-using Il2CppInterop.Runtime;
 using Il2CppInterop.Runtime.InteropTypes.Fields;
-using JetBrains.Annotations;
-using Reactor.Utilities.Attributes;
 using UnityEngine;
 
-namespace EmotesMod.Modules.Components
+namespace EmotesMod.Modules.ScriptableObjects;
+
+public class Emote(IntPtr ptr) : ScriptableObject(ptr)
 {
-    public class Emote(IntPtr ptr) : ScriptableObject(ptr)
-    {
-        public Il2CppReferenceField<AnimationClip> Animation;
-        public Il2CppReferenceField<Sprite> EmoteIcon;
-        public Il2CppValueField<bool> PlayLooped;
-        public Il2CppValueField<bool> CanMove;
-        public Il2CppReferenceField<Sprite> PointerSprite;
-        public Il2CppValueField<bool> PointerUsesPlayerColor;
-    }
+    // ReSharper disable InconsistentNaming
+
+    // Emote Settings
+    public Il2CppReferenceField<AnimationClip> animation;
+    public Il2CppReferenceField<Sprite> emoteIcon;
+    public Il2CppReferenceField<AudioClip> soundEffect;
+    public Il2CppValueField<bool> loopAudio;
+
+    public Il2CppValueField<bool> playLooped;
+    public Il2CppValueField<bool> canMove;
+
+    // Emote Accessibility
+    public Il2CppValueField<bool> isLegacy;
+    public Il2CppValueField<bool> isAchievementLocked;
+    public Il2CppValueField<int> achievementId;
+
+    // Effects
+    public Il2CppValueField<bool> rainbowTrail;
+
+    // Pointers
+    public Il2CppValueField<bool> pointerUsesPlayerColor;
+    public Il2CppReferenceField<Sprite> pointerSprite;
 }

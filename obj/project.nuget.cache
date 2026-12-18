@@ -1,10 +1,10 @@
 {
   "version": 2,
-  "dgSpecHash": "FLfJy/JKsao=",
+  "dgSpecHash": "PdUV6VaM0Pc=",
   "success": true,
   "projectFilePath": "/home/pix/My Personal projects/Among Us/EmotesMod/EmotesMod/EmotesMod.csproj",
   "expectedPackageFiles": [
-    "/home/pix/.nuget/packages/amongus.gamelibs.steam/2025.10.14/amongus.gamelibs.steam.2025.10.14.nupkg.sha512",
+    "/home/pix/.nuget/packages/amongus.gamelibs.steam/2026.9.29/amongus.gamelibs.steam.2026.9.29.nupkg.sha512",
     "/home/pix/.nuget/packages/asmresolver/6.0.0-beta.1/asmresolver.6.0.0-beta.1.nupkg.sha512",
     "/home/pix/.nuget/packages/asmresolver.dotnet/6.0.0-beta.1/asmresolver.dotnet.6.0.0-beta.1.nupkg.sha512",
     "/home/pix/.nuget/packages/asmresolver.pe/6.0.0-beta.1/asmresolver.pe.6.0.0-beta.1.nupkg.sha512",
@@ -30,7 +30,6 @@
     "/home/pix/.nuget/packages/mono.cecil/0.11.4/mono.cecil.0.11.4.nupkg.sha512",
     "/home/pix/.nuget/packages/monomod.runtimedetour/22.7.31.1/monomod.runtimedetour.22.7.31.1.nupkg.sha512",
     "/home/pix/.nuget/packages/monomod.utils/22.7.31.1/monomod.utils.22.7.31.1.nupkg.sha512",
-    "/home/pix/.nuget/packages/reactor/2.3.1/reactor.2.3.1.nupkg.sha512",
     "/home/pix/.nuget/packages/runtime.debian.8-x64.runtime.native.system.security.cryptography.openssl/4.3.2/runtime.debian.8-x64.runtime.native.system.security.cryptography.openssl.4.3.2.nupkg.sha512",
     "/home/pix/.nuget/packages/runtime.fedora.23-x64.runtime.native.system.security.cryptography.openssl/4.3.2/runtime.fedora.23-x64.runtime.native.system.security.cryptography.openssl.4.3.2.nupkg.sha512",
     "/home/pix/.nuget/packages/runtime.fedora.24-x64.runtime.native.system.security.cryptography.openssl/4.3.2/runtime.fedora.24-x64.runtime.native.system.security.cryptography.openssl.4.3.2.nupkg.sha512",

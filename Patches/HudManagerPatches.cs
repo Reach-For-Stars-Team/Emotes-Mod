@@ -1,9 +1,8 @@
 using System;
 using BepInEx.Unity.IL2CPP;
-using EmotesMod.Modules.Components;
-using EmotesMod.Networking;
+using EmotesMod.Modules;
 using HarmonyLib;
-using Reactor.Utilities.Extensions;
+using Rewired;
 using UnityEngine;
 using UnityEngine.UI;
 using Object = UnityEngine.Object;
@@ -14,6 +13,8 @@ namespace EmotesMod.Patches;
 public class HudManagerPatches
 {
     private static GameObject _emoteCanvas;
+    public static PassiveButton EmoteButton;
+    public static bool EmoteWheelExists => _emoteCanvas != null;
 
     public static GameObject EmoteCanvas
     {
@@ -27,48 +28,60 @@ public class HudManagerPatches
 
     public static bool CanOpenEmoteWheel()
     {
-        return MeetingHud.Instance == null && !PlayerControl.LocalPlayer.Data.IsDead && IntroCutscene.Instance == null;
+        return PlayerControl.LocalPlayer && !PlayerControl.LocalPlayer.Data.IsDead;
     }
 
     [HarmonyPatch(typeof(HudManager), nameof(HudManager.Update))]
     [HarmonyPostfix]
     public static void HudManager_Update_Postfix(HudManager __instance)
     {
-        if ( /*ReInput.players.GetPlayer(0).GetButtonDown(InputPatches.OpenEmoteWheelBind.id)*/
-            Input.GetKeyDown(KeyCode.E) && Input.GetKey(KeyCode.LeftControl) && CanOpenEmoteWheel())
+        if (!CanOpenEmoteWheel()) return;
+        var player = ReInput.players.GetPlayer(0);
+        if (player.GetButtonDown(InputPatches.OpenEmoteWheelBind.id))
+            ToggleWheel();
+        else if (player.GetButtonDown(InputPatches.StopEmotingBind.id))
+            PlayerControl.LocalPlayer.RpcStopEmote();
+        else if (player.GetButton(InputPatches.PlayPrimaryEmote.id))
+            for (var i = 0; i < EmotesModAssets.MaxItemsPerPage; i++)
+            {
+                if (!Enum.TryParse($"Alpha{i}", out KeyCode keyCodeAlpha)) continue;
+                if (!Enum.TryParse($"Keypad{i}", out KeyCode keyCodeKeypad)) continue;
+                if (Input.GetKeyDown(keyCodeAlpha) || Input.GetKeyDown(keyCodeKeypad))
+                {
+                    var emote = EmotesModAssets.GetEmoteGroups()[0][i];
+                    if (emote == null) return;
+                    PlayerControl.LocalPlayer.RpcPlayEmote(emote);
+                }
+            }
+    }
+
+    public static void ToggleWheel()
+    {
+        var firstTime = _emoteCanvas.IsDestroyedOrNull();
+        var wheel = EmoteCanvas.transform.GetChild(0).gameObject;
+        if (firstTime)
         {
-            var wheel = EmoteCanvas.transform.GetChild(0).gameObject;
-            wheel.SetActive(!wheel.activeSelf);
+            wheel.SetActive(false);
+            wheel.SetActive(true);
+            return;
         }
 
-        if ( /*ReInput.players.GetPlayer(0).GetButtonDown(InputPatches.StopEmotingBind.id)*/
-            Input.GetKeyDown(KeyCode.X) && PlayerControl.LocalPlayer.GetComponent<EmoteBehaviour>().currentEmote)
-            NetworkingLegacy.RpcStopEmote();
+        wheel.SetActive(CanOpenEmoteWheel() && !wheel.activeSelf);
     }
 
     [HarmonyPatch(typeof(HudManager), nameof(HudManager.Start))]
     [HarmonyPostfix]
     public static void HudManager_Start_Postfix(HudManager __instance)
     {
-        if (true)
-            __instance.StartCoroutine(Effects.ActionAfterDelay(0.1f, new Action(CreateButtonAndroid)));
-        else
-            __instance.Chat.AddChatWarning(
-                "<size=130%>Thanks for downloading Emotes Mod!</size>\nTo open the emote wheel, press Control + E!");
+        if (EmoteButton != null) return;
+        CreateButtonAndroid();
     }
 
     private static void LazyInstantiateHud()
     {
         if (!_emoteCanvas.IsDestroyedOrNull()) return;
 
-        _emoteCanvas = Object.Instantiate(Assets.EmoteCanvas);
-        _emoteCanvas.transform.GetChild(0).gameObject.SetActive(false);
-        _emoteCanvas.transform.GetChild(1).gameObject.SetActive(false);
-        _emoteCanvas.transform.GetChild(1).GetChild(1).GetComponent<Button>().onClick.AddListener(new Action(() =>
-        {
-            PlayerControl.LocalPlayer.RpcCancelEmote();
-            _emoteCanvas.transform.GetChild(1).gameObject.SetActive(false);
-        }));
+        _emoteCanvas = Object.Instantiate(EmotesModAssets.EmoteCanvas);
     }
 
     private static void CreateButtonAndroid()
@@ -77,23 +90,15 @@ public class HudManagerPatches
             .Instantiate(HudManager.Instance.SettingsButton, HudManager.Instance.SettingsButton.transform.parent)
             .GetComponent<PassiveButton>();
         if (IL2CPPChainloader.Instance.Plugins.ContainsKey("auavengers.tou.mira"))
-        {
             button.transform.SetParent(GameObject.Find("ExtraUiTopRight").transform);
-        }
         button.gameObject.name = "EmoteButton";
         button.OnClick = new Button.ButtonClickedEvent();
-        button.OnClick.AddListener(new Action(() =>
-        {
-            var wheel = EmoteCanvas.transform.GetChild(0).gameObject;
-            wheel.SetActive(!wheel.activeSelf);
-        }));
-        button.activeSprites.GetComponent<SpriteRenderer>().sprite = Assets.EmoteButtonHover;
-        button.inactiveSprites.GetComponent<SpriteRenderer>().sprite = Assets.EmoteButton;
+        button.OnClick.AddListener(new Action(ToggleWheel));
+        button.activeSprites.GetComponent<SpriteRenderer>().sprite = EmotesModAssets.EmoteButtonHover;
+        button.inactiveSprites.GetComponent<SpriteRenderer>().sprite = EmotesModAssets.EmoteButton;
         var aspectPosition = button.GetComponent<AspectPosition>();
         aspectPosition.DistanceFromEdge = new Vector3(0.45f, 1.35f, -400f);
-        if (IL2CPPChainloader.Instance.Plugins.ContainsKey("mira.api"))
-        {
-            aspectPosition.gameObject.Destroy();
-        }
+        if (IL2CPPChainloader.Instance.Plugins.ContainsKey("mira.api")) Object.Destroy(aspectPosition.gameObject);
+        EmoteButton = button;
     }
 }

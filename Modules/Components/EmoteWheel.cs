@@ -1,72 +1,245 @@
 using System;
 using System.Collections;
-using System.Collections.Generic;
-using System.Diagnostics;
-using System.Linq;
+using BepInEx.Unity.IL2CPP.Utils.Collections;
 using EmotesMod.Patches;
+using EmotesMod.Utilities;
 using Il2CppInterop.Runtime.InteropTypes.Fields;
-using Rewired;
-using TMPro;
 using UnityEngine;
-using UnityEngine.UI;
-using Debug = UnityEngine.Debug;
 
-namespace EmotesMod.Modules.Components
+namespace EmotesMod.Modules.Components;
+
+public class EmoteWheel : MonoBehaviour
 {
-    public class EmoteWheel(IntPtr ptr) : MonoBehaviour(ptr)
+    public float duration = 1f;
+    public float swipeDistanceFraction = 0.35f;
+    public float commitThreshold = 0.4f;
+    public float flickSpeed = 1500f;
+    public float deadZone = 40f;
+
+    public Vector3 _restPos;
+    private bool _animating;
+    private int _dir;
+    private Vector2 _lastPos;
+    private float _lastTime;
+    private bool _pointerDown;
+    private Vector2 _pressPos;
+    private float _progress;
+    private bool _restCaptured;
+    private bool _swiping;
+    private float _velocity;
+    public Il2CppValueField<bool> doSwiping;
+    public Il2CppReferenceField<EmoteWheelPopulator> populator;
+
+    public EmoteWheel(IntPtr ptr) : base(ptr)
     {
-        public List<GameObject> pages = new List<GameObject>();
-        public Il2CppReferenceField<GameObject> pagesParent;
-        public Il2CppReferenceField<TextMeshProUGUI> titleText;
-        public int currentPageIndex = 0;
-        public void OnClickUp()
+    }
+
+    private float EdgeOffset => Screen.width / 2f;
+
+    private void Start()
+    {
+        gameObject.FixTextFont();
+        transform.FindChild("CloseButton").SetAsLastSibling();
+    }
+
+    private void Update()
+    {
+        if (_animating) return;
+        if (!doSwiping.Value) return;
+        if (Input.touchCount > 0)
         {
-            SwitchPage(currentPageIndex + 1);
+            var touch = Input.GetTouch(0);
+            switch (touch.phase)
+            {
+                case TouchPhase.Began: PointerDown(touch.position); break;
+                case TouchPhase.Moved:
+                case TouchPhase.Stationary: PointerMove(touch.position); break;
+                case TouchPhase.Ended: PointerUp(false); break;
+                case TouchPhase.Canceled: PointerUp(true); break;
+            }
         }
-        public void OnClickDown()
+        else if (!Input.touchSupported)
         {
-            SwitchPage(currentPageIndex - 1);
+            if (Input.GetMouseButtonDown(0)) PointerDown(Input.mousePosition);
+            else if (Input.GetMouseButton(0)) PointerMove(Input.mousePosition);
+            else if (Input.GetMouseButtonUp(0)) PointerUp(false);
+        }
+    }
+
+    private void OnEnable()
+    {
+        StartCoroutine(ScaleIn(.4f).WrapToIl2Cpp());
+        populator.Value.index = 0;
+        populator.Value.Populate();
+    }
+
+    private void OnDisable()
+    {
+        StopAllCoroutines();
+        _animating = _pointerDown = _swiping = false;
+        if (!_restCaptured) return;
+        populator.Value.transform.localPosition = _restPos;
+        populator.Value.transform.localScale = Vector3.one;
+    }
+
+    private IEnumerator ScaleIn(float duration)
+    {
+        for (float t = 0; t < duration; t += Time.deltaTime)
+        {
+            var size = Mathf.Clamp((float)MathUtilities.EaseInOutBack(t / duration), -2, 2);
+            populator.Value.transform.localScale = new Vector3(size, size, size);
+            yield return null;
         }
 
-        public void SwitchPage(int index)
+        populator.Value.transform.localScale = Vector3.one;
+    }
+
+    public void SwipeLeft()
+    {
+        TrySwipe(-1);
+    }
+
+    public void SwipeRight()
+    {
+        TrySwipe(1);
+    }
+
+    private void TrySwipe(int dir)
+    {
+        if (_animating) return;
+        CaptureRest();
+        StartCoroutine(CompleteAnimation(dir, 0f).WrapToIl2Cpp());
+    }
+
+    private void SwapPage(float dir)
+    {
+        if (dir > 0) populator.Value.PopulatePrevious();
+        else populator.Value.PopulateNext();
+    }
+
+    private void PointerDown(Vector2 pos)
+    {
+        CaptureRest();
+        _pointerDown = true;
+        _swiping = false;
+        _pressPos = _lastPos = pos;
+        _lastTime = Time.unscaledTime;
+        _velocity = 0f;
+        _progress = 0f;
+    }
+
+    private void PointerMove(Vector2 pos)
+    {
+        if (!_pointerDown) return;
+
+        var dt = Time.unscaledTime - _lastTime;
+        if (dt > 0f) _velocity = Mathf.Lerp(_velocity, (pos.x - _lastPos.x) / dt, 0.5f);
+        _lastPos = pos;
+        _lastTime = Time.unscaledTime;
+
+        var dx = pos.x - _pressPos.x;
+        if (!_swiping)
         {
-            try
+            if (Mathf.Abs(dx) < deadZone) return;
+            if (Mathf.Abs(pos.y - _pressPos.y) > Mathf.Abs(dx))
             {
-                var page = pages[index];
-                currentPageIndex = index;
-                foreach (var p in pages)
-                {
-                    p.SetActive(p == page);
-                }
-                titleText.Value.text = $"Select An Emote: \n<size=14>Page {index + 1}/{pages.Count}</size>";
-            }
-            catch (System.IndexOutOfRangeException)
-            {
-                Debug.LogError("Invalid page index.");
+                _pointerDown = false;
+                return;
             }
 
+            _swiping = true;
         }
-        void OnEnable()
+
+        _dir = dx < 0f ? -1 : 1;
+        _progress = Mathf.Clamp01((Mathf.Abs(dx) - deadZone) / (Screen.width * swipeDistanceFraction));
+        ApplyOut(_dir, _progress);
+    }
+
+    private void PointerUp(bool cancelled)
+    {
+        if (!_pointerDown) return;
+        _pointerDown = false;
+        if (!_swiping) return;
+        _swiping = false;
+
+        var flick = Mathf.Abs(_velocity) > flickSpeed && Mathf.Approximately(Mathf.Sign(_velocity), _dir);
+        if (!cancelled && (_progress >= commitThreshold || flick))
+            StartCoroutine(CompleteAnimation(_dir, _progress).WrapToIl2Cpp());
+        else
+            StartCoroutine(CancelAnimation(_dir, _progress).WrapToIl2Cpp());
+    }
+
+    private IEnumerator CompleteAnimation(int dir, float from)
+    {
+        _animating = true;
+        var half = duration / 2f;
+
+        var outDur = half * (1f - from);
+        for (float t = 0; t < outDur; t += Time.deltaTime)
         {
-            if (pages.Count == 0)
-            {
-                for (int i = 0; i != pagesParent.Value.transform.childCount; i++)
-                {
-                    pages.Add(pagesParent.Value.transform.GetChild(i).gameObject);
-                }
-            }
-            SwitchPage(0);
-            HudManager.Instance.gameObject.SetActive(false);
+            var k = t / outDur;
+            var val = from <= 0f
+                ? (float)MathUtilities.EaseInOutBack(k)
+                : Mathf.Lerp(from, 1f, MathUtilities.EaseOutCubic(k));
+            ApplyOut(dir, val);
+            yield return null;
         }
-        void OnDisable()
+
+        ApplyOut(dir, 1f);
+
+        SwapPage(dir);
+
+        for (float t = 0; t < half; t += Time.deltaTime)
         {
-            HudManager.Instance.gameObject.SetActive(true);
+            ApplyIn(dir, (float)MathUtilities.EaseInOutBack(t / half));
+            yield return null;
         }
-        /*private void Update()
+
+        ApplyIn(dir, 1f);
+
+        _animating = false;
+    }
+
+    private IEnumerator CancelAnimation(int dir, float from)
+    {
+        _animating = true;
+        var dur = duration / 2f * from;
+        for (float t = 0; t < dur; t += Time.deltaTime)
         {
-            var player = ReInput.players.GetPlayer(0);
-            if (player.GetButtonDown(InputPatches.SwitchPageUpBind.id)) OnClickUp();
-            else if (player.GetButtonDown(InputPatches.SwitchPageDownBind.id)) OnClickDown();
-        }*/
+            ApplyOut(dir, Mathf.Lerp(from, 0f, MathUtilities.EaseOutCubic(t / dur)));
+            yield return null;
+        }
+
+        ApplyOut(dir, 0f);
+        _animating = false;
+    }
+
+    private void ApplyOut(int dir, float val)
+    {
+        var t = populator.Value.transform;
+        var edge = _restPos + new Vector3(dir * EdgeOffset, 0f, 0f);
+        t.localPosition = Vector3.Lerp(_restPos, edge, val);
+        var s = 1f - val;
+        t.localScale = new Vector3(s, s, s);
+    }
+
+    private void ApplyIn(int dir, float val)
+    {
+        var t = populator.Value.transform;
+        var edge = _restPos - new Vector3(dir * EdgeOffset, 0f, 0f);
+        t.localPosition = Vector3.Lerp(edge, _restPos, val);
+        t.localScale = new Vector3(val, val, val);
+    }
+
+    private void CaptureRest()
+    {
+        if (_restCaptured) return;
+        _restPos = populator.Value.transform.localPosition;
+        _restCaptured = true;
+    }
+    
+    public void Close()
+    {
+        HudManagerPatches.ToggleWheel();
     }
 }

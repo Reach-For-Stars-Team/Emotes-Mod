@@ -1,90 +1,176 @@
 using System;
 using System.Collections;
+using BepInEx.Unity.IL2CPP.Utils.Collections;
+using EmotesMod.Modules.ScriptableObjects;
 using EmotesMod.Patches;
 using PowerTools;
-using Reactor.Utilities;
 using UnityEngine;
-using UnityEngine.ProBuilder;
-using Object = UnityEngine.Object;
 
-namespace EmotesMod.Modules.Components
+namespace EmotesMod.Modules.Components;
+
+public class EmoteBehaviour(IntPtr ptr) : MonoBehaviour(ptr)
 {
-    public class EmoteBehaviour(IntPtr ptr) : MonoBehaviour(ptr)
+    public static EmoteBehaviour Local;
+    public Emote currentEmote;
+    public PlayerControl pc;
+    public PointerFollowerBehaviour pointerFollowerBehaviour;
+    public AudioSource source;
+    private AfterImageSpawner _rainbowTrailBehaviour;
+
+    private Coroutine emoteRoutine;
+    public bool IsEmoting => currentEmote != null;
+
+    private void Start()
     {
-        public Emote currentEmote;
-        public PlayerControl pc;
-        public PointerFollowerBehaviour pointerFollowerBehaviour;
-        public void PlayEmote()
+        if (pc.AmOwner) Local = this;
+        source = gameObject.AddComponent<AudioSource>();
+        source.loop = true;
+        _rainbowTrailBehaviour = gameObject.AddComponent<AfterImageSpawner>();
+        _rainbowTrailBehaviour.spriteRenderer = pc.cosmetics.currentBodySprite.BodySprite;
+        _rainbowTrailBehaviour.enabled = false;
+    }
+
+    private void Update()
+    {
+        _rainbowTrailBehaviour.enabled = IsEmoting && currentEmote ? currentEmote.rainbowTrail.Value : false;
+    }
+
+    private void OnDestroy()
+    {
+        if (Local == this) Local = null;
+    }
+
+    public void PlayEmote(Emote emote)
+    {
+        StopEmote();
+        currentEmote = emote;
+        PlayEmote();
+    }
+
+    private void PlayEmote()
+    {
+        if (!currentEmote) return;
+
+        var animation = currentEmote.animation.Value;
+        var hasPointer = currentEmote.pointerSprite.Value != null;
+
+        if (animation == null && !hasPointer)
         {
-            if (!currentEmote) return;
-            if (currentEmote.Animation.Value == null && currentEmote.PointerSprite.Value != null) Coroutines.Start(CoHandleCursorOnlyEmote());
-            else if (currentEmote.CanMove.Value) Coroutines.Start(CoHandleContinuousEmote());
-            else Coroutines.Start(CoHandleIdleEmote(currentEmote.PlayLooped.Value));
-            
-            if (currentEmote.PointerSprite.Value) pointerFollowerBehaviour.SetActive(true, currentEmote);
+            currentEmote = null!;
+            return;
         }
 
-        public IEnumerator CoHandleIdleEmote(bool loop)
+        if (animation == null) emoteRoutine = StartCoroutine(CoHandleCursorOnlyEmote().WrapToIl2Cpp());
+        else if (currentEmote.canMove.Value) emoteRoutine = StartCoroutine(CoHandleContinuousEmote().WrapToIl2Cpp());
+        else emoteRoutine = StartCoroutine(CoHandleIdleEmote(currentEmote.playLooped.Value).WrapToIl2Cpp());
+
+        if (hasPointer && pointerFollowerBehaviour)
+            pointerFollowerBehaviour.SetActive(true, currentEmote);
+
+        if (animation == null) return;
+
+        if (!PoolablePlayerPatch.colorToPlayerMap.TryGetValue(pc.cosmetics.ColorId, out var players)) return;
+        foreach (var p in players)
         {
-            if (pc.AmOwner) HudManagerPatches.EmoteCanvas.transform.GetChild(1).gameObject.SetActive(true);
-            pc.cosmetics.gameObject.SetActive(false);
-            if (loop)
+            if (p == null) continue;
+            var bodySpriteGameObject = p.cosmetics.currentBodySprite.BodySprite.gameObject;
+            if (!bodySpriteGameObject.TryGetComponent(out SpriteAnim anim))
+                anim = bodySpriteGameObject.AddComponent<SpriteAnim>();
+            anim.Initialize();
+            anim.Play(animation);
+            p.cosmetics.gameObject.SetActive(false);
+        }
+
+        source.clip = currentEmote.soundEffect.Value;
+        source.loop = currentEmote.loopAudio.Value;
+        if (source.clip) source.Play();
+    }
+
+    private void SetEmoteHud(bool active)
+    {
+        if (!pc || !pc.AmOwner) return;
+        var canvas = HudManagerPatches.EmoteCanvas;
+        if (!canvas || canvas.transform.childCount <= 1) return;
+        canvas.transform.GetChild(1).gameObject.SetActive(active);
+    }
+
+    public IEnumerator CoHandleIdleEmote(bool loop)
+    {
+        var emote = currentEmote;
+        var animation = emote.animation.Value;
+
+        SetEmoteHud(true);
+        pc.cosmetics.gameObject.SetActive(false);
+
+        if (loop)
+        {
+            var originalPos = pc.GetTruePosition();
+            while (currentEmote == emote && originalPos == pc.GetTruePosition())
             {
-                Vector2 originalPos = pc.GetTruePosition();
-                while (currentEmote && originalPos == pc.GetTruePosition())
-                {
-                    pc.MyPhysics.Animations.Animator.Play(currentEmote.Animation.Value);
-                    yield return new WaitForSeconds(currentEmote.Animation.Value.length);
-                }
+                pc.MyPhysics.Animations.Animator.Play(animation);
+                yield return new WaitForSeconds(animation.length);
             }
-            else yield return new WaitForAnimationFinish(pc.MyPhysics.Animations.Animator, currentEmote.Animation, true, -1);
-
-            pc.cosmetics.gameObject.SetActive(true);
-            pointerFollowerBehaviour.SetActive(false);
-            currentEmote = null!;
-            pc.MyPhysics.Animations.PlayIdleAnimation();
-            if (pc.AmOwner) HudManagerPatches.EmoteCanvas.transform.GetChild(1).gameObject.SetActive(false);
-            yield break;
         }
-
-        public IEnumerator CoHandleContinuousEmote()
+        else
         {
-            if (pc.AmOwner) HudManagerPatches.EmoteCanvas.transform.GetChild(1).gameObject.SetActive(true);
-            pc.cosmetics.gameObject.SetActive(false);
-            while (currentEmote)
-            {
-                pc.MyPhysics.Animations.Animator.Play(currentEmote.Animation.Value);
-                yield return new WaitForSeconds(currentEmote.Animation.Value.length);
-            }
-
-            pc.cosmetics.gameObject.SetActive(true);
-            pointerFollowerBehaviour.SetActive(false);
-            currentEmote = null!;
-            pc.MyPhysics.Animations.PlayIdleAnimation();
-            HudManagerPatches.EmoteCanvas.transform.GetChild(1).gameObject.SetActive(false);
-            yield break;
+            yield return new WaitForAnimationFinish(pc.MyPhysics.Animations.Animator, animation);
         }
-        
-        public IEnumerator CoHandleCursorOnlyEmote()
+
+        if (currentEmote == emote) StopEmote();
+    }
+
+    public IEnumerator CoHandleContinuousEmote()
+    {
+        var emote = currentEmote;
+        var animation = emote.animation.Value;
+
+        SetEmoteHud(true);
+        pc.cosmetics.gameObject.SetActive(false);
+
+        while (currentEmote == emote)
         {
-            if (pc.AmOwner) HudManagerPatches.EmoteCanvas.transform.GetChild(1).gameObject.SetActive(true);
-            while (currentEmote)
-            {
-                yield return null;
-            }
-            pointerFollowerBehaviour.SetActive(false);
-            currentEmote = null!;
-            HudManagerPatches.EmoteCanvas.transform.GetChild(1).gameObject.SetActive(false);
-            yield break;
+            pc.MyPhysics.Animations.Animator.Play(animation);
+            yield return new WaitForSeconds(animation.length);
         }
 
+        StopEmote();
+    }
 
-        public void StopEmote()
+    public IEnumerator CoHandleCursorOnlyEmote()
+    {
+        var emote = currentEmote;
+        SetEmoteHud(true);
+        while (currentEmote == emote) yield return null;
+        StopEmote();
+    }
+
+    public void StopEmote()
+    {
+        if (emoteRoutine != null)
         {
-            pointerFollowerBehaviour.SetActive(false);
-            currentEmote = null!;
-            pc.MyPhysics.Animations.PlayIdleAnimation();
-            pc.cosmetics.gameObject.SetActive(true);
+            StopCoroutine(emoteRoutine);
+            emoteRoutine = null;
         }
+
+        if (pointerFollowerBehaviour) pointerFollowerBehaviour.SetActive(false);
+        currentEmote = null!;
+        SetEmoteHud(false);
+
+        pc.MyPhysics.Animations.PlayIdleAnimation();
+        pc.cosmetics.gameObject.SetActive(true);
+
+        if (!PoolablePlayerPatch.colorToPlayerMap.TryGetValue(pc.cosmetics.ColorId, out var players)) return;
+        foreach (var p in players)
+        {
+            if (p == null) continue;
+            var bodySpriteGameObject = p.cosmetics.currentBodySprite.BodySprite.gameObject;
+            if (!bodySpriteGameObject.TryGetComponent(out SpriteAnim anim))
+                anim = bodySpriteGameObject.AddComponent<SpriteAnim>();
+            anim.Initialize();
+            anim.Play(pc.MyPhysics.Animations.group.IdleAnim);
+            p.cosmetics.gameObject.SetActive(true);
+        }
+
+        source.Stop();
     }
 }

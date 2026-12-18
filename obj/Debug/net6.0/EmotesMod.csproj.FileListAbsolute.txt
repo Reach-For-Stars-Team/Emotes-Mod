@@ -20,3 +20,5 @@ C:/Users/User/Desktop/My Personal projects/Among Us/EmotesMod/EmotesMod/obj/Debu
 /home/pix/My Personal projects/Among Us/EmotesMod/EmotesMod/obj/Debug/net6.0/EmotesMod.dll
 /home/pix/My Personal projects/Among Us/EmotesMod/EmotesMod/obj/Debug/net6.0/refint/EmotesMod.dll
 /home/pix/My Personal projects/Among Us/EmotesMod/EmotesMod/obj/Debug/net6.0/ref/EmotesMod.dll
+/home/pix/My Personal projects/Among Us/EmotesMod/EmotesMod/bin/Debug/net6.0/AchievementsAPI.dll
+/home/pix/My Personal projects/Among Us/EmotesMod/EmotesMod/obj/Debug/net6.0/EmotesMod.csproj.Up2Date

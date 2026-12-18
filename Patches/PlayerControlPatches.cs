@@ -1,4 +1,5 @@
-using AmongUs.Data;
+using EmotesMod.Modules;
+using EmotesMod.Modules.Achievements;
 using EmotesMod.Modules.Components;
 using HarmonyLib;
 using Hazel;
@@ -20,15 +21,15 @@ public class PlayerControlPatches
         var pointerFollower = new GameObject("PointerFollower");
         pointerFollower.transform.SetParent(__instance.gameObject.transform);
         pointerFollower.transform.localPosition = Vector3.zero;
-        
+
         var rendObject = new GameObject("Renderer");
         rendObject.transform.SetParent(pointerFollower.transform);
-        rendObject.transform.localPosition = new (1, 0, 0);
+        rendObject.transform.localPosition = new Vector3(1, 0, 0);
 
         var pointerFollowerBehaviour = pointerFollower.AddComponent<PointerFollowerBehaviour>();
         pointerFollowerBehaviour.pc = __instance;
         pointerFollowerBehaviour.spriteRenderer = rendObject.AddComponent<SpriteRenderer>();
-        
+
         emoteBehaviour.pointerFollowerBehaviour = pointerFollowerBehaviour;
     }
 
@@ -38,7 +39,7 @@ public class PlayerControlPatches
     {
         var emoteBehaviour = __instance.GetComponent<EmoteBehaviour>();
         if (emoteBehaviour == null || emoteBehaviour.currentEmote == null) return true;
-        if (emoteBehaviour.currentEmote.CanMove.Value)
+        if (emoteBehaviour.currentEmote.canMove.Value)
         {
             __instance.FlipX = __instance.Velocity.x <= 0;
             return false;
@@ -46,44 +47,42 @@ public class PlayerControlPatches
 
         return true;
     }
-    
-    //Legacy networking code
-    /*
-    [HarmonyPatch(typeof(NetworkedPlayerInfo), nameof(NetworkedPlayerInfo.UpdateLevel))]
-    [HarmonyPrefix]
-    public static bool NetworkedPlayerInfo_UpdateSkin_Prefix(NetworkedPlayerInfo __instance, ref uint level)
+
+    [HarmonyPatch(typeof(PlayerControl), nameof(PlayerControl.HandleRpc))]
+    [HarmonyPostfix]
+    public static void PlayerControl_HandleRPC(NetworkedPlayerInfo __instance, byte callId, MessageReader reader)
     {
-        var emoteBehaviour = __instance.Object.GetComponent<EmoteBehaviour>();
-        if (emoteBehaviour.pointerFollowerBehaviour.actualLevel == 999) emoteBehaviour.pointerFollowerBehaviour.actualLevel = AmongUs.Data.DataManager.Player.Stats.Level;
-        if (level == 0)
+        switch (callId)
         {
-            __instance.Object.HandleStopEmote();
-            return false;
+            case Networking.PlayEmoteRpcCall:
+                Networking.HandlePlayEmote(reader);
+                break;
+            case Networking.StopEmoteRpcCall:
+                Networking.HandleStopEmote(reader);
+                break;
+            case Networking.UpdatePointerRpcCall:
+                Networking.HandleUpdatePointer(reader);
+                break;
         }
-        if (Assets.EmotesNames.TryGetValue(level, out var emoteName))
-        {
-            __instance.Object.HandlePlayEmote(emoteName);
-            return false;
-        }
+    }
 
-        if (emoteBehaviour.pointerFollowerBehaviour.active && level != emoteBehaviour.pointerFollowerBehaviour.actualLevel)
-        {
-            //Fallback to handling cursor pos
-            __instance.Object.HandleUpdateCursorRotation(level);
-            return false;
-        }
-
-        return true;
-    }*/
-    
     [HarmonyPatch(typeof(PlayerControl), nameof(PlayerControl.Die))]
-    [HarmonyPatch(typeof(PlayerControl), nameof(PlayerControl.OnGameEnd))]
-    [HarmonyPatch(typeof(PlayerControl), nameof(PlayerControl.OnGameStart))]
-    [HarmonyPatch(typeof(PlayerControl), nameof(PlayerControl.ResetForMeeting))]
     [HarmonyPostfix]
     public static void PlayerControl_Die_Postfix(PlayerControl __instance)
     {
-        if (HudManagerPatches.EmoteCanvas) HudManagerPatches.EmoteCanvas.transform.GetChild(0).gameObject.SetActive(false);
-        __instance.gameObject.GetComponent<EmoteBehaviour>().StopEmote();
+        var emoteBehaviour = __instance.gameObject.GetComponent<EmoteBehaviour>();
+        if (__instance.AmOwner && emoteBehaviour.IsEmoting)
+            AchievementsCompat.UnlockAchievement(AchievementNames.OneLastDance);
+    }
+
+
+    [HarmonyPatch(typeof(PlayerControl), nameof(PlayerControl.OnGameEnd))]
+    [HarmonyPatch(typeof(PlayerControl), nameof(PlayerControl.OnGameStart))]
+    [HarmonyPatch(typeof(PlayerControl), nameof(PlayerControl.ResetForMeeting))]
+    [HarmonyPatch(typeof(PlayerControl), nameof(PlayerControl.Die))]
+    public static void EndEmoting_Patches(PlayerControl __instance)
+    {
+        var emoteBehaviour = __instance.gameObject.GetComponent<EmoteBehaviour>();
+        emoteBehaviour.StopEmote();
     }
 }
