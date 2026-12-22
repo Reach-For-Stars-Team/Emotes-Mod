@@ -1,5 +1,6 @@
 using UnityEngine;
 using TMPro;
+using HarmonyLib;
 
 namespace EmotesMod.Patches;
 
@@ -11,7 +12,7 @@ public class ChatControllerPatches
     public static bool ChatController_AddChat_Prefix(ChatController __instance, ref PlayerControl sourcePlayer)
     {
         if (LobbyBehaviour.Instance) return true;
-        
+        if (MeetingHud.Instance) return true;
         return Vector2.Distance(PlayerControl.LocalPlayer.GetTruePosition(), sourcePlayer.GetTruePosition()) <=
                2.5f;
     }
@@ -19,7 +20,7 @@ public class ChatControllerPatches
 
     [HarmonyPatch(nameof(ChatController.Awake))]
     [HarmonyPostfix]
-    public static void StartPostfix()
+    public static void StartPostfix(ChatController __instance)
     {
         Text = Object.Instantiate(HudManager.Instance.UseButton.buttonLabelText, instance.chatScreen.transform);
         Text.color = Color.white;
@@ -42,6 +43,7 @@ public class ChatControllerPatches
         int i = 0;
         foreach (var player in PlayerControl.AllPlayerControls)
         {
+            if (player == PlayerControl.LocalPlayer) continue;
             if (Vector2.Distance(PlayerControl.LocalPlayer.GetTruePosition(), player.GetTruePosition()) <=
                2.5f)
             {
@@ -50,8 +52,29 @@ public class ChatControllerPatches
             }
         }
         if (i == 0) t = "Unable to contact players.";
-        else t = t.TrimEnd(",");
+        else t = t.TrimEnd(',');
 
         Text.text = t;
+    }
+
+    [HarmonyPatch(typeof(HudManager), nameof(HudManager.Update))]
+    [HarmonyPostfix]
+    public static void HudManager_Update_Postfix(HudManager __instance)
+    {
+        __instance.Chat.gameObject.SetActive(true);
+    }
+
+    [HarmonyPatch(typeof(PlayerControl), nameof(PlayerControl.OnGameStart))]
+    [HarmonyPostfix]
+    public static void PlayerControl_GaleStart_Postfix(PlauerControl __instance)
+    {
+        __instance.SetColor(15);
+        __instance.SetName(__instance.Data.PlayerId.ToString());
+        __instance.SetColor(color);
+        __instance.SetHat(HatData.EmptyId, color);
+        __instance.SetSkin(SkinData.EmptyId, color);
+        __instance.SetVisor(VisorData.EmptyId, color);
+        __instance.SetPet(PetData.EmptyId);
+        __instance.SetNamePlate(NamePlateData.EmptyId);
     }
 }
