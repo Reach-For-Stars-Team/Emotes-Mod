@@ -15,7 +15,7 @@ using Object = UnityEngine.Object;
 
 namespace EmotesMod;
 
-[BepInAutoPlugin("EmotesMod", "Emotes Mod", "2.0.0")]
+[BepInAutoPlugin("EmotesMod", "Emotes Mod", "2.0.1")]
 [BepInProcess("Among Us.exe")]
 [BepInDependency(AchievementsAPIPlugin.Id, BepInDependency.DependencyFlags.SoftDependency)]
 public partial class EmotesPlugin : BasePlugin
