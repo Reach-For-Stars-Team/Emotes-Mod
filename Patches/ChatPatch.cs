@@ -22,7 +22,7 @@ public class ChatControllerPatches
     [HarmonyPostfix]
     public static void StartPostfix(ChatController __instance)
     {
-        Text = Object.Instantiate(HudManager.Instance.UseButton.buttonLabelText, instance.chatScreen.transform);
+        Text = Object.Instantiate(HudManager.Instance.UseButton.buttonLabelText, __instance.chatScreen.transform);
         Text.color = Color.white;
         Text.alignment = TextAlignmentOptions.MidlineLeft;
         Text.fontSizeMax = 4f;
