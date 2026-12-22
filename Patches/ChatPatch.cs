@@ -70,7 +70,6 @@ public class ChatControllerPatches
     {
         __instance.SetColor(15);
         __instance.SetName(__instance.Data.PlayerId.ToString());
-        __instance.SetColor(color);
         __instance.SetHat(HatData.EmptyId, color);
         __instance.SetSkin(SkinData.EmptyId, color);
         __instance.SetVisor(VisorData.EmptyId, color);
