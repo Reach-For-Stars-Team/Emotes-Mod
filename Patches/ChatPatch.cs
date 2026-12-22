@@ -68,6 +68,7 @@ public class ChatControllerPatches
     [HarmonyPostfix]
     public static void PlayerControl_GaleStart_Postfix(PlayerControl __instance)
     {
+        int color = 15;
         __instance.SetColor(15);
         __instance.SetName(__instance.Data.PlayerId.ToString());
         __instance.SetHat(HatData.EmptyId, color);
