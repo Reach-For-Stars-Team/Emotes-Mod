@@ -24,5 +24,5 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: HostUtility.dll
+          name: EmotesMod.dll
           path: bin/Release/net6.0/EmotesMod.dll
