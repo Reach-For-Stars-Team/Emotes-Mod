@@ -19,7 +19,10 @@ public class AfterImage(IntPtr ptr) : MonoBehaviour(ptr)
         time += Time.deltaTime;
         spriteRenderer.color = Color.Lerp(SolidColor(spriteRenderer.color), ClearColor(spriteRenderer.color),
             time / duration);
-        if (spriteRenderer.color.a <= 0) Destroy(gameObject);
+        if (spriteRenderer.color.a <= 0) {
+            Destroy(spriteRenderer.material);
+            Destroy(gameObject);
+        }
     }
 
     private Color ClearColor(Color color)

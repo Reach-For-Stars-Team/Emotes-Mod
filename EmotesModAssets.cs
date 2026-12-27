@@ -1,11 +1,15 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
-using System.Reflection;
-using Cpp2IL.Core.Extensions;
+using System.Net.Http;
+using System.Text.Json;
+using System.Threading.Tasks;
 using EmotesMod.Modules.ScriptableObjects;
 using Il2CppInterop.Runtime;
 using UnityEngine;
+using UnityEngine.Networking;
 using Object = UnityEngine.Object;
 
 namespace EmotesMod;
@@ -23,6 +27,106 @@ public static class EmotesModAssets
     public static Sprite Circle;
     public static List<Emote> AllEmotes = new();
 
+    const string BaseUrl =
+        "https://raw.githubusercontent.com/Reach-For-Stars-Team/Emotes-Mod-Bundles/refs/heads/main/";
+    const string VersionUrl = BaseUrl + "manifest.json";
+
+    public static string BundleUrl => BaseUrl + GetFileName();
+
+    public static Manifest manifest { get; private set; } = new();
+
+    public static string DirectoryPath => Path.Combine(
+        OperatingSystem.IsAndroid() || OperatingSystem.IsIOS()
+            ? Environment.GetEnvironmentVariable("STAR_DATA_PATH")
+            : BepInEx.Paths.PluginPath,
+        "EmotesMod");
+
+    public static string GetFileName()
+    {
+        var plat = "win";
+        if (OperatingSystem.IsAndroid()) plat = "android";
+        if (OperatingSystem.IsIOS()) plat = "ios";
+        return $"emotes-{plat}.bundle";
+    }
+
+    public static string GetFilePath() => Path.Combine(DirectoryPath, GetFileName());
+
+    public static IEnumerator CheckIfDownloadNeeded(Action<DownloadState, string> callback)
+    {
+        if (!Directory.Exists(DirectoryPath))
+        {
+            // Directory not initialized yet
+            Directory.CreateDirectory(DirectoryPath);
+        }
+
+        //Check for updates
+        var request = UnityWebRequest.Get(VersionUrl);
+        yield return request.SendWebRequest();
+
+        var success = request.result == UnityWebRequest.Result.Success;
+        var text = success ? request.downloadHandler.text : null;
+        request.Dispose();
+
+        //Error
+        if (!success)
+        {
+            callback(DownloadState.NotNeeded, "Something went wrong while looking for updates");
+            yield break;
+        }
+        manifest = JsonSerializer.Deserialize<Manifest>(text) ?? manifest;
+        var missing = !File.Exists(GetFilePath());
+        //Mod version doesn't match
+        if (missing || manifest.BundleVersion > EmotesPlugin.BundleVersion.Value)
+        {
+            if (manifest.TargetModVersion != EmotesPlugin.Version)
+            {
+                callback(DownloadState.NotNeeded, "New emotes are available for download, but your mod version is outdated!\nPlease update!");
+                yield break;
+            }
+
+            //File not present
+            if (missing) callback(DownloadState.Required, "Emotes need to be downloaded separately, download now?");
+            else callback(DownloadState.Optional, "New emotes are available! download now?");
+            yield break;
+        }
+        callback(DownloadState.NotNeeded, string.Empty);
+    }
+
+    public static IEnumerator DownloadBundle(Action<bool> callback)
+    {
+        var url = BundleUrl;
+        var path = GetFilePath();
+        var task = Task.Run(async () =>
+        {
+            using var client = new HttpClient { Timeout = TimeSpan.FromSeconds(60) };
+            var data = await client.GetByteArrayAsync(url);
+            await File.WriteAllBytesAsync(path, data);
+        });
+        while (!task.IsCompleted) yield return null;
+
+        //Error
+        if (!task.IsCompletedSuccessfully)
+        {
+            Debug.LogError($"Emote download failed: {task.Exception}");
+            callback(false);
+            yield break;
+        }
+
+        EmotesPlugin.BundleVersion.Value = manifest.BundleVersion;
+        callback(true);
+    }
+
+    public static void Reload()
+    {
+        if (Bundle != null)
+        {
+            Bundle.Unload(true);
+            Bundle = null;
+            AllEmotes.Clear();
+        }
+        Initialize();
+    }
+
     public static List<List<Emote>> GetEmoteGroups()
     {
         var emoteGroups = new List<List<Emote>>();
@@ -39,10 +143,8 @@ public static class EmotesModAssets
             foreach (var name in names.Take(MaxItemsPerPage))
             {
                 var emote = AllEmotes.Find(x => x != null && x.name == name);
-                if (!EmotesPlugin.Instance.LegacyEmotes.Value && emote.isLegacy) continue;
-                group.Add(string.IsNullOrEmpty(name)
-                    ? null
-                    : emote);
+                if (emote != null && emote.isLegacy && !EmotesPlugin.Instance.LegacyEmotes.Value) continue;
+                group.Add(emote);
             }
 
             emoteGroups.Add(group);
@@ -53,12 +155,16 @@ public static class EmotesModAssets
 
     public static void Initialize()
     {
-        var plat = "win";
-        if (OperatingSystem.IsAndroid()) plat = "android";
-        if (OperatingSystem.IsIOS()) plat = "ios";
-        var fs = Assembly.GetAssembly(typeof(EmotesPlugin))
-            ?.GetManifestResourceStream($"EmotesMod.Resources.emotes-{plat}.bundle");
-        Bundle = AssetBundle.LoadFromMemory(fs.ReadBytes());
+        if (Bundle != null || !File.Exists(GetFilePath())) return;
+
+        Bundle = AssetBundle.LoadFromMemory(File.ReadAllBytes(GetFilePath()));
+        if (Bundle == null)
+        {
+            Debug.LogWarning("Emote bundle is broken, deleting it");
+            File.Delete(GetFilePath());
+            return;
+        }
+
         EmoteCanvas = Bundle.LoadAsset<GameObject>("EmoteCanvas.prefab")?.DontUnload();
         EmoteCanvasInventory = Bundle.LoadAsset<GameObject>("EmoteCanvas_Inventory.prefab")?.DontUnload();
         EmoteTabIcon = Bundle.LoadSprite("TabIcon")?.DontUnload();
@@ -103,12 +209,10 @@ public static class EmotesModAssets
         return assetBundle.LoadAsset(assetName).TryCast<T>();
     }
 
-
     private static Sprite LoadSprite(this AssetBundle assetBundle, string assetName)
     {
         var tex = assetBundle.LoadAsset<Texture2D>(assetName);
-        var sprite = Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), Vector2.one * 0.5f);
-        return sprite;
+        return Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), Vector2.one * 0.5f);
     }
 
     private static T DontUnload<T>(this T obj) where T : Object
@@ -116,4 +220,17 @@ public static class EmotesModAssets
         obj.hideFlags = HideFlags.DontUnloadUnusedAsset;
         return obj;
     }
+}
+
+public enum DownloadState
+{
+    NotNeeded,
+    Optional,
+    Required
+}
+
+public class Manifest
+{
+    public string TargetModVersion { get; set; }
+    public int BundleVersion { get; set; }
 }

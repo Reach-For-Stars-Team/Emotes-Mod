@@ -6,7 +6,10 @@ namespace EmotesMod.Modules.Components;
 public class AfterImageSpawner(IntPtr ptr) : MonoBehaviour(ptr)
 {
     public SpriteRenderer spriteRenderer;
+    public float interval = 0.125f;
+
     private float colorLerp;
+    private float timer;
 
     private void Start()
     {
@@ -17,6 +20,10 @@ public class AfterImageSpawner(IntPtr ptr) : MonoBehaviour(ptr)
     {
         if (spriteRenderer == null) return;
         colorLerp += Time.deltaTime;
+        timer += Time.deltaTime;
+        if (timer < interval) return;
+        timer -= interval;
+
         var newAfterImage = new GameObject("AfterImage");
         newAfterImage.transform.SetParent(spriteRenderer.transform.parent);
         newAfterImage.transform.localScale = spriteRenderer.transform.localScale;

@@ -15,7 +15,7 @@ using Object = UnityEngine.Object;
 
 namespace EmotesMod;
 
-[BepInAutoPlugin("EmotesMod", "Emotes Mod", "2.0.0")]
+[BepInAutoPlugin("EmotesMod", "Emotes Mod", "2.0.1")]
 [BepInProcess("Among Us.exe")]
 [BepInDependency(AchievementsAPIPlugin.Id, BepInDependency.DependencyFlags.SoftDependency)]
 public partial class EmotesPlugin : BasePlugin
@@ -24,6 +24,7 @@ public partial class EmotesPlugin : BasePlugin
     public ConfigEntry<string> EmotesPageConfig;
     public ConfigEntry<bool> HasFinishedIntroduction;
     public ConfigEntry<bool> LegacyEmotes;
+    public static ConfigEntry<int> BundleVersion;
     public Harmony Harmony { get; } = new(Id);
     public static EmotesPlugin Instance { get; private set; }
 
@@ -49,7 +50,7 @@ public partial class EmotesPlugin : BasePlugin
 
         LegacyEmotes = Config.Bind("Emote Unlocking", "Unlock Legacy Emotes", false);
         HasFinishedIntroduction = Config.Bind("Walkthrough", "Has finished introduction", false);
-
+        BundleVersion = Config.Bind("Data", "Bundle Version", -1);
         EmotesModAssets.Initialize();
         SceneManager.add_activeSceneChanged(new Action<Scene, Scene>((_, _) =>
         {
