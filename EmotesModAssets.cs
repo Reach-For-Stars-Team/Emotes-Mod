@@ -26,9 +26,10 @@ public static class EmotesModAssets
     public static List<Emote> AllEmotes = new();
 
     const string BaseUrl =
-        "https://raw.githubusercontent.com/Reach-For-Stars-Team/Emotes-Mod/dev/Resources/";
+        "https://raw.githubusercontent.com/Reach-For-Stars-Team/Emotes-Mod-Bundles/refs/heads/main/";
     const string VersionUrl = BaseUrl + "manifest.json";
-
+    
+    public static string BundleUrl => BaseUrl + GetFileName();
     public static Manifest manifest { get; private set; } = new();
 
     public static string DirectoryPath => Path.Combine(
@@ -91,6 +92,28 @@ public static class EmotesModAssets
             yield break;
         }
         callback(DownloadState.NotNeeded, string.Empty);
+    }
+
+    public static IEnumerator DownloadBundle(Action<bool> callback)
+    {
+        var request = UnityWebRequest.Get(BundleUrl);
+        yield return request.SendWebRequest();
+
+        var success = request.result == UnityWebRequest.Result.Success;
+        var data = success ? request.downloadHandler.data : null;
+        request.Dispose();
+
+        //Error
+        if (!success)
+        {
+            callback(false);
+            yield break;
+        }
+
+        File.WriteAllBytes(GetFilePath(), data);
+        EmotesPlugin.BundleVersion.Value = manifest.BundleVersion;
+        Initialize();
+        callback(true);
     }
 
     public static List<List<Emote>> GetEmoteGroups()
