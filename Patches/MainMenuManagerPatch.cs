@@ -45,7 +45,7 @@ public class MainMenuManagerPatch
             //make the button start the update if clicked, and also if it isn't needed,we create a new button for cancelling
             if (state != DownloadState.NotNeeded)
             {
-                original = menu.GetComponentInChildren<PassiveButton>(true);
+                original = menu.BackButton.GetComponent<PassiveButton>();
                 SetupButtons(instance, menu, original, buttons, state);
             }
         }
