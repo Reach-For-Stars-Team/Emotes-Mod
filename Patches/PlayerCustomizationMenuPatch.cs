@@ -25,7 +25,7 @@ public class PlayerCustomizationMenuPatch
         var colorTab = __instance.transform.FindChild("Header/Tabs/HatsTab");
         var buttonParent = Object.Instantiate(colorTab, colorTab.transform.parent, true);
         var button = buttonParent.GetChild(0).GetChild(1).GetComponent<PassiveButton>();
-        buttonParent.transform.localPosition = __instance.Tabs.Last().transform.position + 
+        buttonParent.transform.position = __instance.Tabs.Last().Button.transform.position + 
             (__instance.Tabs[1].Button.transform.position - __instance.Tabs[0].Button.transform.position);
         button.OnClick.AddListener(new Action(() => { __instance.OpenTab(menu); }));
 
