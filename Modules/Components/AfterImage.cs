@@ -1,46 +1,37 @@
 using System;
-using System.Collections.Generic;
 using UnityEngine;
 
 namespace EmotesMod.Modules.Components;
 
 public class AfterImage(IntPtr ptr) : MonoBehaviour(ptr)
 {
-    private static readonly Stack<AfterImage> Pool = new();
-
     public float time;
     public float duration = 0.7f;
     public SpriteRenderer spriteRenderer;
 
-    public static AfterImage Get()
+    private void Start()
     {
-        while (Pool.Count > 0)
-        {
-            var old = Pool.Pop();
-            if (!old) continue;
-
-            old.time = 0f;
-            old.gameObject.SetActive(true);
-            return old;
-        }
-
-        var go = new GameObject("AfterImage");
-        var image = go.AddComponent<AfterImage>();
-        image.spriteRenderer = go.AddComponent<SpriteRenderer>();
-        return image;
+        spriteRenderer = GetComponent<SpriteRenderer>();
     }
 
     private void Update()
     {
         time += Time.deltaTime;
+        spriteRenderer.color = Color.Lerp(SolidColor(spriteRenderer.color), ClearColor(spriteRenderer.color),
+            time / duration);
+        if (spriteRenderer.color.a <= 0) {
+            Destroy(spriteRenderer.material);
+            Destroy(gameObject);
+        }
+    }
 
-        var color = spriteRenderer.color;
-        color.a = Mathf.Clamp01(1f - time / duration);
-        spriteRenderer.color = color;
+    private Color ClearColor(Color color)
+    {
+        return new Color(color.r, color.g, color.b, 0);
+    }
 
-        if (time < duration) return;
-
-        gameObject.SetActive(false);
-        Pool.Push(this);
+    private Color SolidColor(Color color)
+    {
+        return new Color(color.r, color.g, color.b, 1);
     }
 }
