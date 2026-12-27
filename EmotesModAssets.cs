@@ -38,7 +38,7 @@ public static class EmotesModAssets
     public static string DirectoryPath => Path.Combine(
         OperatingSystem.IsAndroid() || OperatingSystem.IsIOS()
             ? Environment.GetEnvironmentVariable("STAR_DATA_PATH")
-            : BepInEx.Paths.PluginsPath,
+            : BepInEx.Paths.PluginPath,
         "EmotesMod");
 
     public static string GetFileName()
