@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Linq;
 using BepInEx.Unity.IL2CPP.Utils.Collections;
 using EmotesMod.Modules.Components.Introduction;
 using HarmonyLib;
@@ -31,7 +32,6 @@ public class MainMenuManagerPatch
             state = s;
         });
         while (!instance.finishStartup) yield return null;
-        Debug.Log($"[EmotesPopup] state={state} msg='{message}' mod='{EmotesPlugin.Version}'");
 
         DisconnectPopup menu = null;
         GameObject original = null;
@@ -46,10 +46,8 @@ public class MainMenuManagerPatch
             //make the button start the update if clicked, and also if it isn't needed,we create a new button for cancelling
             if (state != DownloadState.NotNeeded)
             {
-                original = menu.BackButton.gameObject;
+                original = menu.GetComponentsInChildren<PassiveButton>(true).First(b => b.name == "OkayButton").gameObject;
                 SetupButtons(instance, menu, original, buttons, state);
-                foreach (var b in menu.GetComponentsInChildren<PassiveButton>(true))
-                    Debug.Log($"[EmotesPopup] button={b.name} active={b.gameObject.activeInHierarchy}");
             }
         }
         while (menu && menu.gameObject.activeSelf) yield return null;
@@ -81,7 +79,6 @@ public class MainMenuManagerPatch
 
         SetButton(download, "Download", () =>
         {
-            Debug.Log("[EmotesPopup] Download clicked");
             download.SetActive(false);
             if (cancel != null) cancel.SetActive(false);
             menu.ShowCustom("Downloading emotes...");
