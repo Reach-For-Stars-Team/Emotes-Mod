@@ -28,8 +28,9 @@ public static class EmotesModAssets
     const string BaseUrl =
         "https://raw.githubusercontent.com/Reach-For-Stars-Team/Emotes-Mod-Bundles/refs/heads/main/";
     const string VersionUrl = BaseUrl + "manifest.json";
-    
+
     public static string BundleUrl => BaseUrl + GetFileName();
+
     public static Manifest manifest { get; private set; } = new();
 
     public static string DirectoryPath => Path.Combine(
@@ -54,14 +55,6 @@ public static class EmotesModAssets
         {
             // Directory not initialized yet
             Directory.CreateDirectory(DirectoryPath);
-            callback.Invoke(DownloadState.Required, "Emotes need to be downloaded separately, download now?");
-            yield break;
-        }
-        if (!File.Exists(GetFilePath()))
-        {
-            //File not present
-            callback.Invoke(DownloadState.Required, string.Empty);
-            yield break;
         }
 
         //Check for updates
@@ -79,16 +72,19 @@ public static class EmotesModAssets
             yield break;
         }
         manifest = JsonSerializer.Deserialize<Manifest>(text) ?? manifest;
+        var missing = !File.Exists(GetFilePath());
         //Mod version doesn't match
-        if (manifest.BundleVersion > EmotesPlugin.BundleVersion.Value)
+        if (missing || manifest.BundleVersion > EmotesPlugin.BundleVersion.Value)
         {
             if (manifest.TargetModVersion != EmotesPlugin.Version)
             {
                 callback(DownloadState.NotNeeded, "New emotes are available for download, but your mod version is outdated!\nPlease update!");
                 yield break;
             }
-            
-            callback(DownloadState.Optional, "New emotes are available! download now?");
+
+            //File not present
+            if (missing) callback(DownloadState.Required, "Emotes need to be downloaded separately, download now?");
+            else callback(DownloadState.Optional, "New emotes are available! download now?");
             yield break;
         }
         callback(DownloadState.NotNeeded, string.Empty);
@@ -112,8 +108,18 @@ public static class EmotesModAssets
 
         File.WriteAllBytes(GetFilePath(), data);
         EmotesPlugin.BundleVersion.Value = manifest.BundleVersion;
-        Initialize();
         callback(true);
+    }
+
+    public static void Reload()
+    {
+        if (Bundle != null)
+        {
+            Bundle.Unload(true);
+            Bundle = null;
+            AllEmotes.Clear();
+        }
+        Initialize();
     }
 
     public static List<List<Emote>> GetEmoteGroups()
