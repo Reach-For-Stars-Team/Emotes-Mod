@@ -1,6 +1,5 @@
 using System;
 using System.Collections;
-using System.Collections.Generic;
 using System.Linq;
 using BepInEx.Unity.IL2CPP.Utils.Collections;
 using EmotesMod.Modules.Components.Introduction;
@@ -34,8 +33,7 @@ public class MainMenuManagerPatch
         while (!instance.finishStartup) yield return null;
 
         DisconnectPopup menu = null;
-        GameObject original = null;
-        var buttons = new List<GameObject>();
+        Action restore = null;
         if (message != string.Empty || state != DownloadState.NotNeeded) 
         {
             menu = DisconnectPopup.Instance;
@@ -46,32 +44,36 @@ public class MainMenuManagerPatch
             //make the button start the update if clicked, and also if it isn't needed,we create a new button for cancelling
             if (state != DownloadState.NotNeeded)
             {
-                original = menu.GetComponentsInChildren<PassiveButton>(true).First(b => b.name == "OkayButton").gameObject;
-                SetupButtons(instance, menu, original, buttons, state);
+                restore = SetupButtons(instance, menu, state);
             }
         }
         while (menu && menu.gameObject.activeSelf) yield return null;
-        foreach (var button in buttons) Object.Destroy(button);
-        if (original) original.SetActive(true);
+        restore?.Invoke();
         if (EmotesPlugin.Instance.HasFinishedIntroduction.Value) yield break;
         var gameObject = new GameObject("Introduction");
         Object.DontDestroyOnLoad(gameObject);
         gameObject.AddComponent<IntroductionScreen>().mainMenu = instance;
     }
 
-    private static void SetupButtons(MainMenuManager instance, DisconnectPopup menu, GameObject original,
-        List<GameObject> buttons, DownloadState state)
+    private static Action SetupButtons(MainMenuManager instance, DisconnectPopup menu, DownloadState state)
     {
-        var download = Object.Instantiate(original, original.transform.parent);
-        buttons.Add(download);
-        original.SetActive(false);
-        download.SetActive(true);
+        var all = menu.GetComponentsInChildren<PassiveButton>(true);
+        var okay = all.First(b => b.name == "OkayButton");
+        var close = all.FirstOrDefault(b => b.name == "CloseButton");
+        var download = okay.gameObject;
+
+        var closeWasActive = close != null && close.gameObject.activeSelf;
+        if (close != null) close.gameObject.SetActive(false);
+
+        var originalClick = okay.OnClick;
+        var originalPosition = download.transform.localPosition;
+        var label = download.GetComponentInChildren<TextMeshPro>(true);
+        var originalText = label != null ? label.text : null;
         GameObject cancel = null;
 
         if (state == DownloadState.Optional)
         {
             cancel = Object.Instantiate(download, download.transform.parent);
-            buttons.Add(cancel);
             SetButton(cancel, "Cancel", () => menu.gameObject.SetActive(false));
             cancel.transform.localPosition += Vector3.right * 1.2f;
             download.transform.localPosition += Vector3.left * 1.2f;
@@ -85,7 +87,15 @@ public class MainMenuManagerPatch
 
             instance.StartCoroutine(EmotesModAssets.DownloadBundle(success =>
             {
-                if (success) EmotesModAssets.Reload();
+                try
+                {
+                    if (success) EmotesModAssets.Reload();
+                }
+                catch (Exception e)
+                {
+                    Debug.LogError($"Emote reload failed: {e}");
+                    success = false;
+                }
 
                 menu.ShowCustom(success
                     ? "Download complete!"
@@ -99,6 +109,16 @@ public class MainMenuManagerPatch
                 SetButton(download, "OK", () => menu.gameObject.SetActive(false));
             }).WrapToIl2Cpp());
         });
+
+        return () =>
+        {
+            if (cancel != null) Object.Destroy(cancel);
+            if (close != null) close.gameObject.SetActive(closeWasActive);
+            if (label != null) label.text = originalText;
+            okay.OnClick = originalClick;
+            download.transform.localPosition = originalPosition;
+            download.SetActive(true);
+        };
     }
 
     private static void SetButton(GameObject button, string label, Action onClick)
