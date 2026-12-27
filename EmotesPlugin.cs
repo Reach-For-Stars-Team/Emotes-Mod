@@ -50,7 +50,7 @@ public partial class EmotesPlugin : BasePlugin
 
         LegacyEmotes = Config.Bind("Emote Unlocking", "Unlock Legacy Emotes", false);
         HasFinishedIntroduction = Config.Bind("Walkthrough", "Has finished introduction", false);
-        BundleVersion. = Config.Bind("Data", "Bundle Version", -1);
+        BundleVersion = Config.Bind("Data", "Bundle Version", -1);
         EmotesModAssets.Initialize();
         SceneManager.add_activeSceneChanged(new Action<Scene, Scene>((_, _) =>
         {
