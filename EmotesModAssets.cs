@@ -93,31 +93,25 @@ public static class EmotesModAssets
     public static IEnumerator DownloadBundle(Action<bool> callback)
     {
         var request = UnityWebRequest.Get(BundleUrl);
+        request.downloadHandler = new DownloadHandlerFile(GetFilePath());
         request.timeout = 60;
         yield return request.SendWebRequest();
 
         var success = request.result == UnityWebRequest.Result.Success;
-        var data = success ? request.downloadHandler.data : null;
+        var error = request.error;
         request.Dispose();
 
         //Error
         if (!success)
         {
+            Debug.LogError($"Emote download failed: {error}");
+            File.Delete(GetFilePath());
             callback(false);
             yield break;
         }
 
-        try
-        {
-            File.WriteAllBytes(GetFilePath(), data);
-            EmotesPlugin.BundleVersion.Value = manifest.BundleVersion;
-        }
-        catch (Exception e)
-        {
-            Debug.LogError($"Could not save emote bundle: {e}");
-            success = false;
-        }
-        callback(success);
+        EmotesPlugin.BundleVersion.Value = manifest.BundleVersion;
+        callback(true);
     }
 
     public static void Reload()
