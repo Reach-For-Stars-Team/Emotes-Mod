@@ -31,10 +31,11 @@ public class MainMenuManagerPatch
             state = s;
         });
         while (!instance.finishStartup) yield return null;
+        Debug.Log($"[EmotesPopup] state={state} msg='{message}' mod='{EmotesPlugin.Version}'");
 
         DisconnectPopup menu = null;
-        PassiveButton original = null;
-        var buttons = new List<PassiveButton>();
+        GameObject original = null;
+        var buttons = new List<GameObject>();
         if (message != string.Empty || state != DownloadState.NotNeeded) 
         {
             menu = DisconnectPopup.Instance;
@@ -45,27 +46,29 @@ public class MainMenuManagerPatch
             //make the button start the update if clicked, and also if it isn't needed,we create a new button for cancelling
             if (state != DownloadState.NotNeeded)
             {
-                original = menu.BackButton.GetComponent<PassiveButton>();
+                original = menu.BackButton.gameObject;
                 SetupButtons(instance, menu, original, buttons, state);
+                foreach (var b in menu.GetComponentsInChildren<PassiveButton>(true))
+                    Debug.Log($"[EmotesPopup] button={b.name} active={b.gameObject.activeInHierarchy}");
             }
         }
         while (menu && menu.gameObject.activeSelf) yield return null;
-        foreach (var button in buttons) Object.Destroy(button.gameObject);
-        if (original) original.gameObject.SetActive(true);
+        foreach (var button in buttons) Object.Destroy(button);
+        if (original) original.SetActive(true);
         if (EmotesPlugin.Instance.HasFinishedIntroduction.Value) yield break;
         var gameObject = new GameObject("Introduction");
         Object.DontDestroyOnLoad(gameObject);
         gameObject.AddComponent<IntroductionScreen>().mainMenu = instance;
     }
 
-    private static void SetupButtons(MainMenuManager instance, DisconnectPopup menu, PassiveButton original,
-        List<PassiveButton> buttons, DownloadState state)
+    private static void SetupButtons(MainMenuManager instance, DisconnectPopup menu, GameObject original,
+        List<GameObject> buttons, DownloadState state)
     {
         var download = Object.Instantiate(original, original.transform.parent);
         buttons.Add(download);
-        original.gameObject.SetActive(false);
-        download.gameObject.SetActive(true);
-        PassiveButton cancel = null;
+        original.SetActive(false);
+        download.SetActive(true);
+        GameObject cancel = null;
 
         if (state == DownloadState.Optional)
         {
@@ -78,8 +81,9 @@ public class MainMenuManagerPatch
 
         SetButton(download, "Download", () =>
         {
-            download.gameObject.SetActive(false);
-            if (cancel != null) cancel.gameObject.SetActive(false);
+            Debug.Log("[EmotesPopup] Download clicked");
+            download.SetActive(false);
+            if (cancel != null) cancel.SetActive(false);
             menu.ShowCustom("Downloading emotes...");
 
             instance.StartCoroutine(EmotesModAssets.DownloadBundle(success =>
@@ -94,13 +98,13 @@ public class MainMenuManagerPatch
                 if (cancel != null) position.x = (position.x + cancel.transform.localPosition.x) / 2f;
                 download.transform.localPosition = position;
 
-                download.gameObject.SetActive(true);
+                download.SetActive(true);
                 SetButton(download, "OK", () => menu.gameObject.SetActive(false));
             }).WrapToIl2Cpp());
         });
     }
 
-    private static void SetButton(PassiveButton button, string label, Action onClick)
+    private static void SetButton(GameObject button, string label, Action onClick)
     {
         var position = button.GetComponent<AspectPosition>();
         if (position != null) position.enabled = false;
@@ -113,7 +117,13 @@ public class MainMenuManagerPatch
             text.text = label;
         }
 
-        button.OnClick = new Button.ButtonClickedEvent();
-        button.OnClick.AddListener(onClick);
+        var clicked = new Button.ButtonClickedEvent();
+        clicked.AddListener(onClick);
+
+        var passive = button.GetComponent<PassiveButton>();
+        if (passive != null) passive.OnClick = clicked;
+
+        var behaviour = button.GetComponent<ButtonBehavior>();
+        if (behaviour != null) behaviour.OnClick = clicked;
     }
 }
