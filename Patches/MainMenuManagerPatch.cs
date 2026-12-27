@@ -75,8 +75,8 @@ public class MainMenuManagerPatch
         {
             cancel = Object.Instantiate(download, download.transform.parent);
             SetButton(cancel, "Cancel", () => menu.gameObject.SetActive(false));
-            cancel.transform.localPosition += Vector3.right * 1.2f;
-            download.transform.localPosition += Vector3.left * 1.2f;
+            cancel.transform.localPosition += Vector3.right * 1.5f;
+            download.transform.localPosition += Vector3.left * 1.5f;
         }
 
         SetButton(download, "Download", () =>
