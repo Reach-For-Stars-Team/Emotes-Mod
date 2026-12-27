@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using BepInEx.Unity.IL2CPP.Utils.Collections;
 using EmotesMod.Modules.Components.Introduction;
 using HarmonyLib;
@@ -32,29 +33,45 @@ public class MainMenuManagerPatch
         while (!instance.finishStartup) yield return null;
 
         DisconnectPopup menu = null;
+        PassiveButton original = null;
+        var buttons = new List<PassiveButton>();
         if (message != string.Empty || state != DownloadState.NotNeeded) 
         {
-            menu = Object.Instantiate(DisconnectPopup.Instance, null, true);
-            menu.ShowCustom(message != string.Empty ? message : "Emotes need to be downloaded, download now?");
+            menu = DisconnectPopup.Instance;
+            var text = message != string.Empty ? message : "Emotes need to be downloaded, download now?";
+            menu.ShowCustom(text);
+            yield return null;
+            menu.ShowCustom(text);
             //make the button start the update if clicked, and also if it isn't needed,we create a new button for cancelling
-            if (state != DownloadState.NotNeeded) SetupButtons(instance, menu, state);
+            if (state != DownloadState.NotNeeded)
+            {
+                original = menu.GetComponentInChildren<PassiveButton>(true);
+                SetupButtons(instance, menu, original, buttons, state);
+            }
         }
         while (menu && menu.gameObject.activeSelf) yield return null;
+        foreach (var button in buttons) Object.Destroy(button.gameObject);
+        if (original) original.gameObject.SetActive(true);
         if (EmotesPlugin.Instance.HasFinishedIntroduction.Value) yield break;
         var gameObject = new GameObject("Introduction");
         Object.DontDestroyOnLoad(gameObject);
         gameObject.AddComponent<IntroductionScreen>().mainMenu = instance;
     }
 
-    private static void SetupButtons(MainMenuManager instance, DisconnectPopup menu, DownloadState state)
+    private static void SetupButtons(MainMenuManager instance, DisconnectPopup menu, PassiveButton original,
+        List<PassiveButton> buttons, DownloadState state)
     {
-        var download = menu.GetComponentInChildren<PassiveButton>(true);
+        var download = Object.Instantiate(original, original.transform.parent);
+        buttons.Add(download);
+        original.gameObject.SetActive(false);
+        download.gameObject.SetActive(true);
         PassiveButton cancel = null;
 
         if (state == DownloadState.Optional)
         {
             cancel = Object.Instantiate(download, download.transform.parent);
-            SetButton(cancel, "Cancel", () => Object.Destroy(menu.gameObject));
+            buttons.Add(cancel);
+            SetButton(cancel, "Cancel", () => menu.gameObject.SetActive(false));
             cancel.transform.localPosition += Vector3.right * 1.2f;
             download.transform.localPosition += Vector3.left * 1.2f;
         }
@@ -78,7 +95,7 @@ public class MainMenuManagerPatch
                 download.transform.localPosition = position;
 
                 download.gameObject.SetActive(true);
-                SetButton(download, "OK", () => Object.Destroy(menu.gameObject));
+                SetButton(download, "OK", () => menu.gameObject.SetActive(false));
             }).WrapToIl2Cpp());
         });
     }
