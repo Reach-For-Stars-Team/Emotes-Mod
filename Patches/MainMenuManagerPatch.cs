@@ -31,7 +31,7 @@ public class MainMenuManagerPatch
         });
         while (!instance.finishStartup) yield return null;
 
-        DisconnectPopUp menu;
+        DisconnectPopup menu = null;
         if (message != string.Empty || state != DownloadState.NotNeeded) 
         {
             menu = Object.Instantiate(DisconnectPopup.Instance, null, true);
@@ -39,7 +39,7 @@ public class MainMenuManagerPatch
             //make the button start the update if clicked, and also if it isn't needed,we create a new button for cancelling
             if (state != DownloadState.NotNeeded) SetupButtons(instance, menu, state);
         }
-        while (menu && menu?.gameObject.active) yield return null;
+        while (menu && menu.gameObject.activeSelf) yield return null;
         if (EmotesPlugin.Instance.HasFinishedIntroduction.Value) yield break;
         var gameObject = new GameObject("Introduction");
         Object.DontDestroyOnLoad(gameObject);
