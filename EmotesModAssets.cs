@@ -36,7 +36,7 @@ public static class EmotesModAssets
     public static string DirectoryPath => Path.Combine(
         OperatingSystem.IsAndroid() || OperatingSystem.IsIOS()
             ? Environment.GetEnvironmentVariable("STAR_DATA_PATH")
-            : BepInEx.Paths.PluginPath,
+            : BepInEx.Paths.PluginsPath,
         "EmotesMod");
 
     public static string GetFileName()
@@ -93,6 +93,7 @@ public static class EmotesModAssets
     public static IEnumerator DownloadBundle(Action<bool> callback)
     {
         var request = UnityWebRequest.Get(BundleUrl);
+        request.timeout = 60;
         yield return request.SendWebRequest();
 
         var success = request.result == UnityWebRequest.Result.Success;
@@ -106,9 +107,17 @@ public static class EmotesModAssets
             yield break;
         }
 
-        File.WriteAllBytes(GetFilePath(), data);
-        EmotesPlugin.BundleVersion.Value = manifest.BundleVersion;
-        callback(true);
+        try
+        {
+            File.WriteAllBytes(GetFilePath(), data);
+            EmotesPlugin.BundleVersion.Value = manifest.BundleVersion;
+        }
+        catch (Exception e)
+        {
+            Debug.LogError($"Could not save emote bundle: {e}");
+            success = false;
+        }
+        callback(success);
     }
 
     public static void Reload()
