@@ -3,7 +3,9 @@ using System.Collections;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Net.Http;
 using System.Text.Json;
+using System.Threading.Tasks;
 using EmotesMod.Modules.ScriptableObjects;
 using Il2CppInterop.Runtime;
 using UnityEngine;
@@ -36,7 +38,7 @@ public static class EmotesModAssets
     public static string DirectoryPath => Path.Combine(
         OperatingSystem.IsAndroid() || OperatingSystem.IsIOS()
             ? Environment.GetEnvironmentVariable("STAR_DATA_PATH")
-            : BepInEx.Paths.PluginPath,
+            : BepInEx.Paths.PluginsPath,
         "EmotesMod");
 
     public static string GetFileName()
@@ -92,20 +94,20 @@ public static class EmotesModAssets
 
     public static IEnumerator DownloadBundle(Action<bool> callback)
     {
-        var request = UnityWebRequest.Get(BundleUrl);
-        request.downloadHandler = new DownloadHandlerFile(GetFilePath());
-        request.timeout = 60;
-        yield return request.SendWebRequest();
-
-        var success = request.result == UnityWebRequest.Result.Success;
-        var error = request.error;
-        request.Dispose();
+        var url = BundleUrl;
+        var path = GetFilePath();
+        var task = Task.Run(async () =>
+        {
+            using var client = new HttpClient { Timeout = TimeSpan.FromSeconds(60) };
+            var data = await client.GetByteArrayAsync(url);
+            await File.WriteAllBytesAsync(path, data);
+        });
+        while (!task.IsCompleted) yield return null;
 
         //Error
-        if (!success)
+        if (!task.IsCompletedSuccessfully)
         {
-            Debug.LogError($"Emote download failed: {error}");
-            File.Delete(GetFilePath());
+            Debug.LogError($"Emote download failed: {task.Exception}");
             callback(false);
             yield break;
         }
